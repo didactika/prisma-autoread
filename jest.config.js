@@ -9,7 +9,6 @@ module.exports = {
             transform: {
                 '^.+\\.[tj]sx?$': ['ts-jest', { tsconfig: 'tsconfig.test.json' }]
             },
-            transformIgnorePatterns: ['node_modules/(?!(http-response-client)/)']
         },
         {
             displayName: 'integration',
@@ -19,7 +18,6 @@ module.exports = {
             transform: {
                 '^.+\\.[tj]sx?$': ['ts-jest', { tsconfig: 'tsconfig.test.json' }]
             },
-            transformIgnorePatterns: ['node_modules/(?!(http-response-client)/)']
         },
         {
             displayName: 'e2e',
@@ -29,7 +27,6 @@ module.exports = {
             transform: {
                 '^.+\\.[tj]sx?$': ['ts-jest', { tsconfig: 'tsconfig.test.json' }]
             },
-            transformIgnorePatterns: ['node_modules/(?!(http-response-client)/)'],
             globalSetup: '<rootDir>/tests/e2e/setup.ts',
             globalTeardown: '<rootDir>/tests/e2e/teardown.ts'
         }

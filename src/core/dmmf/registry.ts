@@ -120,7 +120,7 @@ export class DmmfRegistry {
         const node = nodes.find((m: any) => m.name.toLowerCase() === name.toLowerCase());
         if (!node) {
             throw new BadRequest({
-                msg: isComposite
+                message: isComposite
                     ? `Composite type '${name}' not found in Prisma schema`
                     : `Model '${name}' not found in Prisma schema`,
             });

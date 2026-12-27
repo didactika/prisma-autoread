@@ -97,9 +97,9 @@ export class QueryBuilder {
         scope: BuildScope,
         depth: number,
     ): Record<string, any> {
-        if (depth > scope.security.maxDepth) throw new BadRequest({ msg: 'Filter nesting too deep' });
+        if (depth > scope.security.maxDepth) throw new BadRequest({ message: 'Filter nesting too deep' });
         if (node === null || typeof node !== 'object' || Array.isArray(node)) {
-            throw new BadRequest({ msg: 'Filter must be an object' });
+            throw new BadRequest({ message: 'Filter must be an object' });
         }
 
         const out: Record<string, any> = {};
@@ -151,7 +151,7 @@ export class QueryBuilder {
         depth: number,
     ): Record<string, any> {
         if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-            throw new BadRequest({ msg: `Relation '${relation.name}' expects a nested filter object` });
+            throw new BadRequest({ message: `Relation '${relation.name}' expects a nested filter object` });
         }
 
         const related = DmmfRegistry.model(relation.target);
@@ -162,7 +162,7 @@ export class QueryBuilder {
             const result: Record<string, any> = {};
             for (const [key, sub] of Object.entries(value)) {
                 if (!OperatorRegistry.isRelation(key)) {
-                    throw new BadRequest({ msg: `Invalid relation operator '${key}' on '${relation.name}'` });
+                    throw new BadRequest({ message: `Invalid relation operator '${key}' on '${relation.name}'` });
                 }
                 result[key] = QueryBuilder.buildWhere(sub, related, inner, depth + 1);
             }
@@ -192,13 +192,13 @@ export class QueryBuilder {
         scope: BuildScope,
         depth: number,
     ): Record<string, any> {
-        if (depth > scope.security.maxDepth) throw new BadRequest({ msg: 'Filter nesting too deep' });
+        if (depth > scope.security.maxDepth) throw new BadRequest({ message: 'Filter nesting too deep' });
 
         // `program=null` on an optional embedded document.
         if (value === null) return { is: null };
         if (typeof value !== 'object' || Array.isArray(value)) {
             throw new BadRequest({
-                msg: `Composite field '${composite.name}' expects a nested filter object`,
+                message: `Composite field '${composite.name}' expects a nested filter object`,
             });
         }
 
@@ -212,7 +212,7 @@ export class QueryBuilder {
                 const op = OperatorRegistry.composite(key, composite.isList);
                 if (!op) {
                     throw new BadRequest({
-                        msg: `Invalid operator '${key}' on composite field '${composite.name}'. Available: ${OperatorRegistry.compositeNames(composite.isList).join(', ')}`,
+                        message: `Invalid operator '${key}' on composite field '${composite.name}'. Available: ${OperatorRegistry.compositeNames(composite.isList).join(', ')}`,
                     });
                 }
                 if (OperatorRegistry.COMPOSITE_FLAG_OPS.has(op)) {
@@ -247,7 +247,7 @@ export class QueryBuilder {
         const condition: Record<string, any> = {};
         for (const [key, operand] of Object.entries(value)) {
             const op = OperatorRegistry.field(key);
-            if (!op) throw new BadRequest({ msg: `Unknown operator '${key}'` });
+            if (!op) throw new BadRequest({ message: `Unknown operator '${key}'` });
 
             if (op === 'isNull') {
                 const truthy = operand === true || operand === 'true' || operand === 1 || operand === '1';
@@ -336,11 +336,11 @@ export class QueryBuilder {
         scope: BuildScope,
         depth: number,
     ): Record<string, any> {
-        if (depth > scope.security.maxDepth) throw new BadRequest({ msg: 'Include nesting too deep' });
+        if (depth > scope.security.maxDepth) throw new BadRequest({ message: 'Include nesting too deep' });
         const out: Record<string, any> = {};
         for (const [key, value] of Object.entries(include)) {
             if (FieldMask.hides(scope.mask, key)) {
-                throw new BadRequest({ msg: `Cannot include unknown relation '${key}' on ${model.name}` });
+                throw new BadRequest({ message: `Cannot include unknown relation '${key}' on ${model.name}` });
             }
 
             // Embedded composite documents always come back with the row; Prisma
@@ -349,7 +349,7 @@ export class QueryBuilder {
 
             const relation = model.relation(key);
             if (!relation) {
-                throw new BadRequest({ msg: `Cannot include unknown relation '${key}' on ${model.name}` });
+                throw new BadRequest({ message: `Cannot include unknown relation '${key}' on ${model.name}` });
             }
             QueryBuilder.assertRelationAllowed(relation, scope.security);
             if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -461,7 +461,7 @@ export class QueryBuilder {
         const idField = model.field('id');
         if (!idField) {
             throw new BadRequest({
-                msg: `Cursor pagination needs an 'id' field on ${model.name}; pass an explicit cursor object instead, e.g. cursor[uuid]=…`,
+                message: `Cursor pagination needs an 'id' field on ${model.name}; pass an explicit cursor object instead, e.g. cursor[uuid]=…`,
             });
         }
         return { [idField.name]: QueryBuilder.cursorValue(value, idField) };
@@ -500,7 +500,7 @@ export class QueryBuilder {
             ? 'a 24-character hex ObjectId'
             : `a valid ${field.type}`;
         return new BadRequest({
-            msg: `Invalid cursor '${value}': a cursor is the '${field.name}' of the last row you saw (see pagination.nextCursor), not a row number, and '${field.name}' expects ${expected}. For positional paging use page and limit instead.`,
+            message: `Invalid cursor '${value}': a cursor is the '${field.name}' of the last row you saw (see pagination.nextCursor), not a row number, and '${field.name}' expects ${expected}. For positional paging use page and limit instead.`,
         });
     }
 
@@ -525,13 +525,13 @@ export class QueryBuilder {
         verb = 'filter by',
     ): void {
         if (security.fields !== '*' && !security.fields.has(name.toLowerCase())) {
-            throw new BadRequest({ msg: `Cannot ${verb} field '${name}' (not allowed)` });
+            throw new BadRequest({ message: `Cannot ${verb} field '${name}' (not allowed)` });
         }
     }
 
     private static assertRelationAllowed(relation: RelationMeta, security: ResolvedSecurity): void {
         if (security.relations !== '*' && !security.relations.has(relation.name.toLowerCase())) {
-            throw new BadRequest({ msg: `Cannot traverse relation '${relation.name}' (not allowed)` });
+            throw new BadRequest({ message: `Cannot traverse relation '${relation.name}' (not allowed)` });
         }
     }
 
@@ -547,7 +547,7 @@ export class QueryBuilder {
         );
         const relations = FieldMask.visible(model.relationNames(), scope.mask);
         return new BadRequest({
-            msg: `Unknown field '${name}' on ${model.name}. Available fields: ${fields.join(', ')}. Relations: ${relations.join(', ')}`,
+            message: `Unknown field '${name}' on ${model.name}. Available fields: ${fields.join(', ')}. Relations: ${relations.join(', ')}`,
         });
     }
 }

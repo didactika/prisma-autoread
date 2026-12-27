@@ -4,7 +4,18 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-27
+
+### Changed
+
+- Update `http-response-client`, which is bundled in the published code, to 3.0.2.
+  The `400` errors keep their class name, status and message, with these differences:
+  - `name` is `BadRequest` instead of `Error`.
+  - `response`, `toObject()` and `config` no longer exist. Use `name`, `message` and `status`.
+  - `JSON.stringify(error)` gives an RFC 9457 problem document (`type`, `title`,
+    `status`, `detail`) instead of `{ status, config }`.
+  - The errors also carry `statusCode`, `expose` and `headers`.
+  - `isHttpError` and `errorHandler` of `http-response-client` 3 recognize them.
 
 ## [1.2.2] - 2026-12-27
 

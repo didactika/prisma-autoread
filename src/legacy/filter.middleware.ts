@@ -1,5 +1,5 @@
 import { NextFunction, Response } from 'express';
-import { BadRequest } from 'http-response-client/lib/errors/client';
+import { BadRequest } from 'http-response-client';
 import { RequestFilterable, LikeFilter, JsonFilter, CustomRequestData } from '../types';
 import FilterValidator from './utils/filter-validator.util';
 import FilterValueParser from './utils/filter-value-parser.util';
@@ -204,11 +204,11 @@ export default class FilterMiddleware {
                                             );
                                             if (correctField) {
                                                 throw new BadRequest({
-                                                    msg: `Invalid filter: '${k}' is a field, not a relation. Cannot nest objects inside field filters. Available relations: ${FilterValidator.getAvailableRelations(currentModelInfo)}`
+                                                    message: `Invalid filter: '${k}' is a field, not a relation. Cannot nest objects inside field filters. Available relations: ${FilterValidator.getAvailableRelations(currentModelInfo)}`
                                                 });
                                             } else {
                                                 throw new BadRequest({
-                                                    msg: `Invalid filter: '${k}' not found. Available fields: ${FilterValidator.getAvailableFields(currentModelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(currentModelInfo)}`
+                                                    message: `Invalid filter: '${k}' not found. Available fields: ${FilterValidator.getAvailableFields(currentModelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(currentModelInfo)}`
                                                 });
                                             }
                                         }
@@ -218,7 +218,7 @@ export default class FilterMiddleware {
                                         );
                                         if (!correctField) {
                                             throw new BadRequest({
-                                                msg: `Invalid filter: field '${k}' not found. Available fields: ${FilterValidator.getAvailableFields(currentModelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(currentModelInfo)}`
+                                                message: `Invalid filter: field '${k}' not found. Available fields: ${FilterValidator.getAvailableFields(currentModelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(currentModelInfo)}`
                                             });
                                         }
                                         normalizedKey = correctField;
@@ -557,7 +557,7 @@ export default class FilterMiddleware {
 
             if (typeof conditions !== 'object' || Array.isArray(conditions)) {
                 throw new BadRequest({
-                    msg: `Invalid '${keyword}' group '${groupName}': expected nested conditions, e.g. ${keyword}[${groupName}][field]=value`
+                    message: `Invalid '${keyword}' group '${groupName}': expected nested conditions, e.g. ${keyword}[${groupName}][field]=value`
                 });
             }
 
@@ -592,7 +592,7 @@ export default class FilterMiddleware {
         const correctFieldName = FilterValidator.validateAndMapField(key, modelInfo, 'field');
         if (!correctFieldName) {
             throw new BadRequest({
-                msg: `Invalid filter: field '${key}' not found. Available fields: ${FilterValidator.getAvailableFields(modelInfo)}`
+                message: `Invalid filter: field '${key}' not found. Available fields: ${FilterValidator.getAvailableFields(modelInfo)}`
             });
         }
 

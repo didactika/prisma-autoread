@@ -1,4 +1,4 @@
-import { BadRequest } from 'http-response-client/lib/errors/client';
+import { BadRequest } from 'http-response-client';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -16,7 +16,7 @@ export default class FilterValidator {
 
         if (!modelInfo) {
             throw new BadRequest({
-                msg: `Model '${modelName}' not found in Prisma schema`
+                message: `Model '${modelName}' not found in Prisma schema`
             });
         }
 

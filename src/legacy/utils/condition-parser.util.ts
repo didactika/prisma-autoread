@@ -1,4 +1,4 @@
-import { BadRequest } from 'http-response-client/lib/errors/client';
+import { BadRequest } from 'http-response-client';
 import { LikeFilter, JsonFilter, LikeFilterMode } from '../../types';
 import FilterValidator from './filter-validator.util';
 import FilterValueParser from './filter-value-parser.util';
@@ -72,7 +72,7 @@ export default class ConditionParser {
                         : rawKey;
                     if (!fieldName) {
                         throw new BadRequest({
-                            msg: `Invalid filter: field '${rawKey}' not found. Available fields: ${FilterValidator.getAvailableFields(modelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
+                            message: `Invalid filter: field '${rawKey}' not found. Available fields: ${FilterValidator.getAvailableFields(modelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
                         });
                     }
                     const dotKey = prefix ? `${prefix}.${fieldName}` : fieldName;
@@ -98,11 +98,11 @@ export default class ConditionParser {
                 if (modelInfo) {
                     if (FilterValidator.validateAndMapField(rawKey, modelInfo, 'field')) {
                         throw new BadRequest({
-                            msg: `Invalid filter: '${rawKey}' is a field, not a relation. Cannot nest objects inside field filters. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
+                            message: `Invalid filter: '${rawKey}' is a field, not a relation. Cannot nest objects inside field filters. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
                         });
                     }
                     throw new BadRequest({
-                        msg: `Invalid filter: '${rawKey}' not found. Available fields: ${FilterValidator.getAvailableFields(modelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
+                        message: `Invalid filter: '${rawKey}' not found. Available fields: ${FilterValidator.getAvailableFields(modelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
                     });
                 }
 
@@ -122,7 +122,7 @@ export default class ConditionParser {
                 : rawKey;
             if (modelInfo && !fieldName) {
                 throw new BadRequest({
-                    msg: `Invalid filter: field '${rawKey}' not found. Available fields: ${FilterValidator.getAvailableFields(modelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
+                    message: `Invalid filter: field '${rawKey}' not found. Available fields: ${FilterValidator.getAvailableFields(modelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
                 });
             }
             const finalName = fieldName || rawKey;

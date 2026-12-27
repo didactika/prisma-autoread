@@ -29,7 +29,7 @@ export class ODataParser {
         const parser = new ODataParser(ODataParser.tokenize(input));
         const where = parser.parseOr();
         if (parser.index < parser.tokens.length) {
-            throw new BadRequest({ msg: 'Trailing tokens in $filter' });
+            throw new BadRequest({ message: 'Trailing tokens in $filter' });
         }
         return where;
     }
@@ -61,7 +61,7 @@ export class ODataParser {
 
             let word = '';
             while (i < source.length && /[A-Za-z0-9_./]/.test(source[i])) word += source[i++];
-            if (!word) throw new BadRequest({ msg: `Unexpected character '${char}' in $filter` });
+            if (!word) throw new BadRequest({ message: `Unexpected character '${char}' in $filter` });
 
             const lower = word.toLowerCase();
             if (ODataParser.KEYWORDS.has(lower)) tokens.push({ kind: 'keyword', value: lower });
@@ -109,7 +109,7 @@ export class ODataParser {
 
     private parsePrimary(): Record<string, any> {
         const token = this.current;
-        if (!token) throw new BadRequest({ msg: 'Unexpected end of $filter' });
+        if (!token) throw new BadRequest({ message: 'Unexpected end of $filter' });
 
         if (token.kind === 'paren' && token.value === '(') {
             this.index++;
@@ -126,22 +126,22 @@ export class ODataParser {
             this.index++;
             const operator = this.current;
             if (!operator || operator.kind !== 'op') {
-                throw new BadRequest({ msg: `Expected a comparison after '${token.value}'` });
+                throw new BadRequest({ message: `Expected a comparison after '${token.value}'` });
             }
             this.index++;
             return ODataParser.expand(token.value, ODataParser.comparison(operator.value, this.readOperand()));
         }
 
-        throw new BadRequest({ msg: 'Invalid $filter expression' });
+        throw new BadRequest({ message: 'Invalid $filter expression' });
     }
 
     private parseFunction(name: string): Record<string, any> {
         this.index++; // function name
         this.expectParen('(');
         const field = this.current;
-        if (!field || field.kind !== 'ident') throw new BadRequest({ msg: `${name}() expects a field` });
+        if (!field || field.kind !== 'ident') throw new BadRequest({ message: `${name}() expects a field` });
         this.index++;
-        if (this.current?.kind !== 'comma') throw new BadRequest({ msg: `${name}() expects two arguments` });
+        if (this.current?.kind !== 'comma') throw new BadRequest({ message: `${name}() expects two arguments` });
         this.index++;
         const value = this.readOperand();
         this.expectParen(')');
@@ -153,18 +153,18 @@ export class ODataParser {
 
     private readOperand(): any {
         const token = this.current;
-        if (!token) throw new BadRequest({ msg: 'Expected a value in $filter' });
+        if (!token) throw new BadRequest({ message: 'Expected a value in $filter' });
         if (token.kind === 'string' || token.kind === 'literal' || token.kind === 'ident') {
             this.index++;
             return (token as any).value;
         }
-        throw new BadRequest({ msg: 'Expected a value in $filter' });
+        throw new BadRequest({ message: 'Expected a value in $filter' });
     }
 
     private expectParen(value: '(' | ')'): void {
         const token = this.current;
         if (!token || token.kind !== 'paren' || token.value !== value) {
-            throw new BadRequest({ msg: `Expected '${value}' in $filter` });
+            throw new BadRequest({ message: `Expected '${value}' in $filter` });
         }
         this.index++;
     }
@@ -179,7 +179,7 @@ export class ODataParser {
             case 'ge': return { gte: value };
             case 'lt': return { lt: value };
             case 'le': return { lte: value };
-            default: throw new BadRequest({ msg: `Unsupported operator '${operator}'` });
+            default: throw new BadRequest({ message: `Unsupported operator '${operator}'` });
         }
     }
 

@@ -10,7 +10,7 @@ export default defineConfig({
   treeshake: true,
   target: 'es2022',
   tsconfig: 'tsconfig.json',
-  // The dependency exposes CommonJS directory entry points, which native Node ESM
-  // cannot import. Bundle it so both published formats have valid module resolution.
+  // Bundled into both published formats. The dependency ships its own CJS and ESM
+  // entry points, so module resolution does not require this.
   noExternal: ['http-response-client'],
 })
