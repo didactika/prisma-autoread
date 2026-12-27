@@ -24,7 +24,6 @@ tsconfig.test.json
 
 # Docs (everything but the README)
 docs/
-AGENTS.md
 CHANGELOG.md
 CONTRIBUTING.md
 *.md
