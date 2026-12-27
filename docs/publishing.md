@@ -56,7 +56,7 @@ to be bundled with the runner.
 | Version is not already on npm | npm rejects republishing; fail early and clearly. |
 | `dist/index.js`, `.mjs` and `.d.ts` exist and are non-empty | The build really produced something. |
 | The package imports as CJS **and** ESM | `createAutoRead` is reachable both ways. |
-| The tarball has no `src/`, `tests/`, `docs/`, `examples/` or `AGENTS.md` | Only `dist` ships. |
+| The tarball has no `src/`, `tests/`, `docs/` or `examples/` | Only `dist` ships. |
 | GitHub Release creation after npm publish | The tag, npm version and release notes stay aligned. |
 
 It publishes with `--provenance`, so npm shows a verified link from the published
