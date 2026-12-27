@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-27
+
+### Changed
+
+- Update `http-response-client`, which is bundled in the published code, to 2.0.4.
+  The `400` and `404` errors keep their status, name and response.
+
 ## [1.2.1] - 2026-12-27
 
 ### Security
