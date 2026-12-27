@@ -1,5 +1,6 @@
 import { NextFunction, Response } from 'express';
 import halson from 'halson';
+import { BadRequest } from 'http-response-client';
 import { obtainUrl } from '../utils/url.utils';
 import { RequestFilterable } from '../types';
 
@@ -13,9 +14,14 @@ export default class PaginationMiddleware {
      *
      * @param defaultLimit - Page size when `?limit=` is not provided (default: 10)
      * @param maxLimit - Maximum accepted page size (default: 100)
+     *
+     * A negative `?limit=` is passed to `next` as a `400`.
      */
     public static processPagination(defaultLimit: number = 10, maxLimit: number = 100) {
         return (req: RequestFilterable, _res: Response, next: NextFunction) => {
+            if (parseInt(req.query.limit as string) < 0) {
+                return next(new BadRequest({ message: `'limit' must not be negative` }));
+            }
             const page = Math.max(1, parseInt(req.query.page as string) || 1);
             const limit = Math.min(
                 maxLimit,

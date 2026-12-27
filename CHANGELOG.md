@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-27
+
+### Security
+
+- Hidden and disallowed fields are now rejected in `having`.
+- `limit` and `take` always respect `maxLimit`, including on the legacy GET syntax.
+- A negative `limit` is rejected with a `400`.
+- The same access rules now cover cursor objects, JSON paths and composite equality
+  over hidden keys, group-by rows, and legacy sorting, includes and error messages.
+
 ## [1.3.0] - 2026-12-27
 
 ### Changed
