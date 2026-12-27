@@ -20,7 +20,7 @@ export class RsqlParser {
         const where = parser.parseOr();
         parser.skipWhitespace();
         if (parser.index < parser.source.length) {
-            throw new BadRequest({ msg: `Invalid RSQL near '${parser.source.slice(parser.index)}'` });
+            throw new BadRequest({ message: `Invalid RSQL near '${parser.source.slice(parser.index)}'` });
         }
         return where;
     }
@@ -51,7 +51,7 @@ export class RsqlParser {
             this.index++;
             const inner = this.parseOr();
             this.skipWhitespace();
-            if (this.peek() !== ')') throw new BadRequest({ msg: 'Unbalanced parentheses in RSQL' });
+            if (this.peek() !== ')') throw new BadRequest({ message: 'Unbalanced parentheses in RSQL' });
             this.index++;
             return inner;
         }
@@ -62,7 +62,7 @@ export class RsqlParser {
         this.skipWhitespace();
         const selector = this.readSelector();
         if (!selector) {
-            throw new BadRequest({ msg: `Expected a field in RSQL near '${this.source.slice(this.index)}'` });
+            throw new BadRequest({ message: `Expected a field in RSQL near '${this.source.slice(this.index)}'` });
         }
         const operator = this.readOperator();
         const value = this.readValue();
@@ -88,11 +88,11 @@ export class RsqlParser {
             this.index++;
             let word = '';
             while (this.index < s.length && s[this.index] !== '=') word += s[this.index++];
-            if (s[this.index] !== '=') throw new BadRequest({ msg: `Malformed RSQL operator '=${word}'` });
+            if (s[this.index] !== '=') throw new BadRequest({ message: `Malformed RSQL operator '=${word}'` });
             this.index++;
             return word.toLowerCase();
         }
-        throw new BadRequest({ msg: `Expected an operator in RSQL near '${s.slice(this.index)}'` });
+        throw new BadRequest({ message: `Expected an operator in RSQL near '${s.slice(this.index)}'` });
     }
 
     private readValue(): string | string[] {
@@ -117,7 +117,7 @@ export class RsqlParser {
             else buffer += char;
         }
         if (buffer.trim()) items.push(RsqlParser.unquote(buffer.trim()));
-        if (this.source[this.index] !== ')') throw new BadRequest({ msg: 'Unterminated RSQL list' });
+        if (this.source[this.index] !== ')') throw new BadRequest({ message: 'Unterminated RSQL list' });
         this.index++;
         return items;
     }
@@ -159,7 +159,7 @@ export class RsqlParser {
             case 'in': return { in: Array.isArray(value) ? value : [value] };
             case 'out': return { notIn: Array.isArray(value) ? value : [value] };
             case 'like': return { contains: value };
-            default: throw new BadRequest({ msg: `Unsupported RSQL operator '=${operator}='` });
+            default: throw new BadRequest({ message: `Unsupported RSQL operator '=${operator}='` });
         }
     }
 

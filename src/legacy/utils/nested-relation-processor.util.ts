@@ -1,4 +1,4 @@
-import { BadRequest } from 'http-response-client/lib/errors/client';
+import { BadRequest } from 'http-response-client';
 import { LikeFilter, JsonFilter } from '../../types';
 import FilterValidator from './filter-validator.util';
 import FilterValueParser from './filter-value-parser.util';
@@ -74,7 +74,7 @@ export default class NestedRelationProcessor {
                 const correctFieldName = FilterValidator.validateAndMapField(partName, currentModelInfo, 'field');
                 if (!correctFieldName) {
                     throw new BadRequest({
-                        msg: `Invalid filter: field '${partName}' not found. Available fields: ${FilterValidator.getAvailableFields(currentModelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(currentModelInfo)}`
+                        message: `Invalid filter: field '${partName}' not found. Available fields: ${FilterValidator.getAvailableFields(currentModelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(currentModelInfo)}`
                     });
                 }
 
@@ -100,14 +100,14 @@ export default class NestedRelationProcessor {
                 const correctRelationName = FilterValidator.validateAndMapField(partName, currentModelInfo, 'relation');
                 if (!correctRelationName) {
                     throw new BadRequest({
-                        msg: `Invalid filter: relation '${partName}' not found at this level. Available relations: ${FilterValidator.getAvailableRelations(currentModelInfo)}`
+                        message: `Invalid filter: relation '${partName}' not found at this level. Available relations: ${FilterValidator.getAvailableRelations(currentModelInfo)}`
                     });
                 }
 
                 const relationInfo = FilterValidator.getRelationModelInfo(correctRelationName, currentModelInfo);
                 if (!relationInfo) {
                     throw new BadRequest({
-                        msg: `Invalid filter: could not get model information for relation '${partName}'`
+                        message: `Invalid filter: could not get model information for relation '${partName}'`
                     });
                 }
 
@@ -138,14 +138,14 @@ export default class NestedRelationProcessor {
         const correctRelationName = FilterValidator.validateAndMapField(key, modelInfo, 'relation');
         if (!correctRelationName) {
             throw new BadRequest({
-                msg: `Invalid filter: relation '${key}' not found. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
+                message: `Invalid filter: relation '${key}' not found. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
             });
         }
 
         const relationInfo = FilterValidator.getRelationModelInfo(correctRelationName, modelInfo);
         if (!relationInfo) {
             throw new BadRequest({
-                msg: `Invalid filter: could not get model information for relation '${key}'`
+                message: `Invalid filter: could not get model information for relation '${key}'`
             });
         }
 
@@ -185,7 +185,7 @@ export default class NestedRelationProcessor {
                     const correctFieldName = FilterValidator.validateAndMapField(key, modelInfo, 'field');
                     if (!correctFieldName) {
                         throw new BadRequest({
-                            msg: `Invalid filter: field '${key}' not found. Available fields: ${FilterValidator.getAvailableFields(modelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
+                            message: `Invalid filter: field '${key}' not found. Available fields: ${FilterValidator.getAvailableFields(modelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
                         });
                     }
 
@@ -215,7 +215,7 @@ export default class NestedRelationProcessor {
                     const relationInfo = FilterValidator.getRelationModelInfo(correctRelationName, modelInfo);
                     if (!relationInfo) {
                         throw new BadRequest({
-                            msg: `Invalid filter: could not get model information for relation '${key}'`
+                            message: `Invalid filter: could not get model information for relation '${key}'`
                         });
                     }
 
@@ -234,7 +234,7 @@ export default class NestedRelationProcessor {
             const correctFieldName = FilterValidator.validateAndMapField(key, modelInfo, 'field');
             if (!correctFieldName) {
                 throw new BadRequest({
-                    msg: `Invalid filter: '${key}' not found. Available fields: ${FilterValidator.getAvailableFields(modelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
+                    message: `Invalid filter: '${key}' not found. Available fields: ${FilterValidator.getAvailableFields(modelInfo)}. Available relations: ${FilterValidator.getAvailableRelations(modelInfo)}`
                 });
             }
 

@@ -48,7 +48,7 @@ export class SpecGuard {
         mask: MaskNode | undefined,
         depth: number,
     ): void {
-        if (depth > security.maxDepth) throw new BadRequest({ msg: 'Filter nesting too deep' });
+        if (depth > security.maxDepth) throw new BadRequest({ message: 'Filter nesting too deep' });
         if (node === null || typeof node !== 'object') return;
 
         if (Array.isArray(node)) {
@@ -66,7 +66,7 @@ export class SpecGuard {
             const relation = model.relation(key);
             if (relation) {
                 if (security.relations !== '*' && !security.relations.has(relation.name.toLowerCase())) {
-                    throw new BadRequest({ msg: `Cannot traverse relation '${relation.name}' (not allowed)` });
+                    throw new BadRequest({ message: `Cannot traverse relation '${relation.name}' (not allowed)` });
                 }
                 SpecGuard.nested(
                     value,
@@ -125,7 +125,7 @@ export class SpecGuard {
         mask: MaskNode | undefined,
         depth: number,
     ): void {
-        if (depth > security.maxDepth) throw new BadRequest({ msg: 'Include nesting too deep' });
+        if (depth > security.maxDepth) throw new BadRequest({ message: 'Include nesting too deep' });
 
         for (const [key, value] of Object.entries(node ?? {})) {
             if (FieldMask.hides(mask, key)) throw SpecGuard.unknown(key, model);
@@ -133,7 +133,7 @@ export class SpecGuard {
             const relation = model.relation(key);
             if (!relation) continue;
             if (security.relations !== '*' && !security.relations.has(relation.name.toLowerCase())) {
-                throw new BadRequest({ msg: `Cannot traverse relation '${relation.name}' (not allowed)` });
+                throw new BadRequest({ message: `Cannot traverse relation '${relation.name}' (not allowed)` });
             }
             if (value && typeof value === 'object' && (value as any).include) {
                 SpecGuard.include(
@@ -167,11 +167,11 @@ export class SpecGuard {
 
     private static allowed(name: string, security: ResolvedSecurity, verb: string): void {
         if (security.fields !== '*' && !security.fields.has(name.toLowerCase())) {
-            throw new BadRequest({ msg: `Cannot ${verb} field '${name}' (not allowed)` });
+            throw new BadRequest({ message: `Cannot ${verb} field '${name}' (not allowed)` });
         }
     }
 
     private static unknown(name: string, model: ModelMetadata): BadRequest {
-        return new BadRequest({ msg: `Unknown field '${name}' on ${model.name}` });
+        return new BadRequest({ message: `Unknown field '${name}' on ${model.name}` });
     }
 }

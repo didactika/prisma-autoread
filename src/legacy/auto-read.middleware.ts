@@ -1,5 +1,5 @@
 import { Router, Response } from 'express';
-import { BadRequest } from 'http-response-client/lib/errors/client';
+import { BadRequest } from 'http-response-client';
 import { Prisma } from '@prisma/client';
 import PaginationMiddleware from './pagination.middleware';
 import CompositeWhereNormalizer from './utils/composite-where.util';
@@ -543,7 +543,7 @@ export default class AutoReadMiddleware {
         if (!sortExists) {
             if (sortProvided) {
                 throw new BadRequest({
-                    msg: `Invalid sort field '${pagination.sort}'. Available fields: ${modelFields.join(', ')}`
+                    message: `Invalid sort field '${pagination.sort}'. Available fields: ${modelFields.join(', ')}`
                 });
             }
             // Default 'id' on a model without one → let Prisma decide ordering.

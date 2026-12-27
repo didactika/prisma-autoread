@@ -40,7 +40,7 @@ export class ValueCoercer {
 
         if (typeof value !== 'string' || !OBJECT_ID.test(value)) {
             throw new BadRequest({
-                msg: `Invalid value '${value}' for field '${field.name}': expected a 24-character hex ObjectId`,
+                message: `Invalid value '${value}' for field '${field.name}': expected a 24-character hex ObjectId`,
             });
         }
         return value;

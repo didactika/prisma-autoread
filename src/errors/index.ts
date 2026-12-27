@@ -1,4 +1,4 @@
-export { BadRequest, NotFound } from 'http-response-client/lib/errors/client';
+export { BadRequest, NotFound } from 'http-response-client';
 
 /**
  * Thrown when a capability that is declared but not yet implemented (see
