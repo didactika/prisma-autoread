@@ -47,6 +47,27 @@ export class FieldMask {
         return node?.children.get(name.toLowerCase());
     }
 
+    /**
+     * Whether a JSON filter `path` stays clear of the hidden keys below `node`: it
+     * must neither enter one nor stop at a value that still contains one.
+     */
+    static allowsJsonPath(node: MaskNode, path: unknown): boolean {
+        if (path === undefined || path === null) return false;
+        const segments = Array.isArray(path)
+            ? path.map(String)
+            : String(path).replace(/^\$\.?/, '').split(/[.[\]]+/).filter(Boolean);
+
+        let current: MaskNode | undefined = node;
+        for (const segment of segments) {
+            if (!/^[\w-]+$/.test(segment)) return false;
+            if (/^\d+$/.test(segment)) continue;
+            if (FieldMask.hides(current, segment)) return false;
+            current = FieldMask.child(current, segment);
+            if (!current) return true;
+        }
+        return false;
+    }
+
     /** Names from `names` that are visible at this level. */
     static visible(names: string[], node: MaskNode | undefined): string[] {
         if (!node) return names;

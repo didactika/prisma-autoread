@@ -24,9 +24,7 @@ export class SpecGuard {
         const mask = security.hidden;
         if (spec.where) SpecGuard.where(spec.where, model, security, mask, 0);
 
-        for (const entry of spec.orderBy ?? []) {
-            for (const name of Object.keys(entry)) SpecGuard.field(name, model, security, mask, 'sort by');
-        }
+        for (const entry of spec.orderBy ?? []) SpecGuard.orderBy(entry, model, security, mask, 0);
         for (const name of Object.keys(spec.select ?? {})) {
             SpecGuard.field(name, model, security, mask, 'select');
         }
@@ -65,9 +63,7 @@ export class SpecGuard {
 
             const relation = model.relation(key);
             if (relation) {
-                if (security.relations !== '*' && !security.relations.has(relation.name.toLowerCase())) {
-                    throw new BadRequest({ message: `Cannot traverse relation '${relation.name}' (not allowed)` });
-                }
+                SpecGuard.relation(relation.name, security);
                 SpecGuard.nested(
                     value,
                     DmmfRegistry.model(relation.target),
@@ -94,6 +90,53 @@ export class SpecGuard {
             }
 
             SpecGuard.field(key, model, security, mask, 'filter by');
+            SpecGuard.json(key, value, model, mask);
+        }
+    }
+
+    /** A JSON column with hidden keys is only filterable along a readable path. */
+    private static json(name: string, value: unknown, model: ModelMetadata, mask: MaskNode | undefined): void {
+        const child = FieldMask.child(mask, name);
+        if (!child || value === null || !model.isJson(name)) return;
+        if (!FieldMask.allowsJsonPath(child, (value as { path?: unknown }).path)) {
+            throw new BadRequest({ message: `Filter on '${name}' needs a 'path' to a readable value` });
+        }
+    }
+
+    /** Ordering through a relation or composite is checked at every level it reaches. */
+    private static orderBy(
+        entry: object,
+        model: ModelMetadata,
+        security: ResolvedSecurity,
+        mask: MaskNode | undefined,
+        depth: number,
+    ): void {
+        if (depth > security.maxDepth) throw new BadRequest({ message: 'Sort nesting too deep' });
+
+        for (const [key, direction] of Object.entries(entry)) {
+            if (FieldMask.hides(mask, key)) throw SpecGuard.unknown(key, model);
+            if (key === '_count') continue;
+
+            const relation = model.relation(key);
+            const composite = relation ? undefined : model.composite(key);
+            if (!relation && !composite) {
+                SpecGuard.field(key, model, security, mask, 'sort by');
+                continue;
+            }
+            if (relation) SpecGuard.relation(relation.name, security);
+            else SpecGuard.allowed(composite!.name, security, 'sort by');
+
+            if (direction && typeof direction === 'object') {
+                SpecGuard.orderBy(
+                    direction,
+                    relation
+                        ? DmmfRegistry.model(relation.target)
+                        : DmmfRegistry.composite(composite!.target),
+                    security,
+                    FieldMask.child(mask, (relation ?? composite!).name),
+                    depth + 1,
+                );
+            }
         }
     }
 
@@ -130,20 +173,32 @@ export class SpecGuard {
         for (const [key, value] of Object.entries(node ?? {})) {
             if (FieldMask.hides(mask, key)) throw SpecGuard.unknown(key, model);
 
+            // `_count` counts every relation, so all of them must be readable.
+            if (key === '_count' && value === true && security.relations === '*'
+                && FieldMask.visible(model.relationNames(), mask).length === model.relationNames().length) {
+                continue;
+            }
+            if (model.composite(key)) continue;
+
             const relation = model.relation(key);
-            if (!relation) continue;
-            if (security.relations !== '*' && !security.relations.has(relation.name.toLowerCase())) {
-                throw new BadRequest({ message: `Cannot traverse relation '${relation.name}' (not allowed)` });
+            if (!relation) throw SpecGuard.unknown(key, model);
+            SpecGuard.relation(relation.name, security);
+            if (value === true) continue;
+
+            // Only nesting is accepted: `where`, `select` or `orderBy` would reach unchecked fields.
+            const keys = value && typeof value === 'object' && !Array.isArray(value)
+                ? Object.keys(value)
+                : [];
+            if (keys.length !== 1 || keys[0] !== 'include') {
+                throw new BadRequest({ message: `Invalid include on relation '${relation.name}'` });
             }
-            if (value && typeof value === 'object' && (value as any).include) {
-                SpecGuard.include(
-                    (value as any).include,
-                    DmmfRegistry.model(relation.target),
-                    security,
-                    FieldMask.child(mask, relation.name),
-                    depth + 1,
-                );
-            }
+            SpecGuard.include(
+                (value as { include: object }).include,
+                DmmfRegistry.model(relation.target),
+                security,
+                FieldMask.child(mask, relation.name),
+                depth + 1,
+            );
         }
     }
 
@@ -159,10 +214,18 @@ export class SpecGuard {
         if (FieldMask.hides(mask, name)) throw SpecGuard.unknown(name, model);
 
         const field = model.field(name) ?? model.composite(name);
-        // Unknown names are the legacy engine's business, not ours: it has already
-        // validated them, and a name we cannot resolve carries no data either way.
-        if (!field) return;
+        if (!field) {
+            // With hidden fields, a missing name must be answered like a hidden one.
+            if (security.hidden) throw SpecGuard.unknown(name, model);
+            return;
+        }
         SpecGuard.allowed(field.name, security, verb);
+    }
+
+    private static relation(name: string, security: ResolvedSecurity): void {
+        if (security.relations !== '*' && !security.relations.has(name.toLowerCase())) {
+            throw new BadRequest({ message: `Cannot traverse relation '${name}' (not allowed)` });
+        }
     }
 
     private static allowed(name: string, security: ResolvedSecurity, verb: string): void {
