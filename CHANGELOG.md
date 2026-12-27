@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Reorganize the documentation in `docs/` by language (English and Spanish) and section,
+  and correct statements that did not match the code: the syntax the default
+  configuration reads, list and JSON path filters, the differences of Prisma 5 and 7,
+  the `QUERY` method on Fastify and NestJS, and what the security options cover.
+
 ## [1.3.1] - 2026-12-27
 
 ### Security

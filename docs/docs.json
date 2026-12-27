@@ -1,0 +1,18 @@
+{
+  "kind": "package",
+  "slug": "prisma-autoread",
+  "title": {
+    "en": "prisma-autoread",
+    "es": "prisma-autoread"
+  },
+  "summary": {
+    "en": "Read and search endpoints over Prisma models for Express, NestJS, Fastify and Hono: filtering, sorting, pagination, aggregations and several output formats from one declaration.",
+    "es": "Endpoints de lectura y búsqueda sobre modelos de Prisma para Express, NestJS, Fastify y Hono: filtrado, ordenación, paginación, agregaciones y varios formatos de salida a partir de una sola declaración."
+  },
+  "standard": {
+    "brand": "didactika",
+    "skip": {
+      "technical": "The design is described in the concepts and in CONTRIBUTING.md"
+    }
+  }
+}

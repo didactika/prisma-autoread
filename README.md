@@ -27,7 +27,7 @@
 > `QUERY` method, or `POST`. Query it *as if you were writing Prisma*.
 
 ```ts
-createAutoRead({ model: 'User', delegate: prisma.user }).applyTo(router);
+createAutoRead({ model: 'User', delegate: prisma.user, legacy: false, methods: ['GET', 'QUERY'] }).applyTo(router);
 ```
 ```
 GET   /users?filter[age][gte]=30&sort=-createdAt&fields=id,firstName&page=2
@@ -63,8 +63,8 @@ QUERY /users     { "where": { "age": { "gte": 30 } }, "orderBy": [{ "createdAt":
 
 ## Features
 
-- **Prisma-native filtering** — the query mirrors Prisma's `where`, coerced and
-  validated against your schema (DMMF). Nothing Prisma can express is lost.
+- **Prisma-shaped filtering** — the query mirrors Prisma's `where`, coerced and
+  validated against your schema (DMMF).
 - **Multiple input protocols** — bracket query strings, JSON bodies, **RSQL/FIQL**
   and **OData `$filter`**, all producing the same query.
 - **GET, QUERY & POST** — including the new safe/idempotent [`QUERY`](https://www.ietf.org/archive/id/draft-ietf-httpbis-safe-method-w-body-02.html) method (body-based search).
@@ -83,7 +83,7 @@ QUERY /users     { "where": { "age": { "gte": 30 } }, "orderBy": [{ "createdAt":
 - **Backward compatible** — the original middleware still ships and works unchanged.
 - **Typed** — full TypeScript definitions, declared separately in `*.d.ts`.
 
-**[Full documentation →](./docs/README.md)** — guides, query reference and UML diagrams.
+**[Full documentation →](./docs/en/index.md)** — guides and reference, also [in Spanish](./docs/es/index.md).
 
 ---
 
@@ -95,10 +95,10 @@ Supported versions and their current automated verification are listed below
 | | Supported | Verified in CI |
 |---|---|---|
 | **Node.js** | `20` · `22` · `24` (the three current LTS lines) | full suite on each |
-| **Prisma** | `5` · `6` · `7` | unit + integration on all; end-to-end on 5 and 6 |
+| **Prisma** | `5` · `6` · `7` ([limits](./docs/en/reference/compatibility.md#prisma)) | unit + integration on all; end-to-end on 5 and 6 |
 | **Express** | `4` · `5` | full suite on both |
 | **NestJS** | `10` · `11` · `12` | native routing + Swagger integration on 11 |
-| **Fastify** | `4` · `5` | binding suite (not a dependency) |
+| **Fastify** | `4` (`GET`/`POST`) · `5` | binding suite (not a dependency) |
 | **Hono** | `4` | binding suite (not a dependency) |
 | **TypeScript** | `5.x` | build emits CJS + ESM + `.d.ts` |
 
@@ -109,12 +109,11 @@ Supported versions and their current automated verification are listed below
   would break bracket notation. The engine parses the query string itself, so both work
   with no configuration. *(Only the deprecated 0.x middleware, if you mount it directly,
   needs `app.set('query parser', 'extended')` on Express 5.)*
-- **Prisma 7** — Prisma 7 moved the datasource URL out of `schema.prisma` into
-  `prisma.config.ts` and requires a driver adapter. That is a Prisma-level requirement of
-  *your* app; this library reads `Prisma.dmmf`, which is unchanged, so it works on 5, 6
-  and 7 alike.
-- **Fastify + `QUERY`** — register the method once before binding:
-  `fastify.addHttpMethod('QUERY', { hasBody: true })`.
+- **Prisma 7** — requires a driver adapter in your app. Its generated client does not say
+  which relations are lists, so write `some`/`every`/`none` explicitly on to-many
+  relations. See [compatibility](./docs/en/reference/compatibility.md#prisma).
+- **Fastify + `QUERY`** — Fastify 5 releases that do not know the method need
+  `fastify.addHttpMethod('QUERY', { hasBody: true })`; Fastify 4 cannot serve it.
 - **JSON filtering** — advanced JSON filters are only supported by PostgreSQL and MySQL
   (a Prisma limitation). The JSON `path` format is detected from your datasource.
 
@@ -157,6 +156,7 @@ const router = Router();
 createAutoRead({
     model: 'User',
     delegate: prisma.user,               // enables list + count + aggregate + group-by
+    legacy: false,                       // the query syntax shown below
     methods: ['GET', 'QUERY'],
     routes: ['list', 'count'],
     searchable: ['firstName', 'lastName', 'email'],
@@ -223,7 +223,8 @@ Values are coerced to the column type from your schema; unknown fields return `4
 | `in` | `in` | | `mode` | `mode` |
 | `nin` / `notIn` | `notIn` | | `isNull` | `equals: null` / `not: null` |
 
-A bare list is treated as `in`: `filter[id]=1,2` → `{ id: { in: [1, 2] } }`.
+A repeated parameter is treated as `in`: `filter[id]=1&filter[id]=2` → `{ id: { in: [1, 2] } }`.
+With commas, name the operator: `filter[id][in]=1,2`.
 
 ### Logical groups, relations, JSON
 
@@ -242,8 +243,8 @@ GET /course-schedules?filter[program][shortname]=MAT
 GET /course-schedules?filter[program][subjects][type]=lab
 → { program: { is: { subjects: { some: { type: 'lab' } } } } }
 
-# JSON columns (Prisma-native path filter)
-GET /users?filter[metadata][path][0]=theme&filter[metadata][equals]=dark
+# JSON columns (Prisma-native path filter; see the reference for database differences)
+GET /users?filter[metadata][path]=theme&filter[metadata][equals]=dark
 ```
 
 ### RSQL and OData
@@ -264,6 +265,7 @@ GET /users?$orderby=age desc&$select=id,name&$top=20&$skip=40
 ```
 
 Restrict the accepted dialects with `formats: ['query']` (or `['query','rsql']`, …).
+Keep `query` in the list: without it, a request with no filter answers `501`.
 
 ---
 
@@ -373,7 +375,7 @@ per endpoint:
 import { Keywords } from '@didactika/prisma-autoread';
 
 Keywords.configure({ fields: 'select', filter: 'q' });   // global, once at bootstrap
-createAutoRead({ /* … */, keywords: { limit: 'size' } }); // per endpoint
+createAutoRead({ model: 'User', delegate: prisma.user, keywords: { limit: 'size' } }); // per endpoint
 ```
 ```
 GET /users?q[age][gte]=30&select=id,firstName&size=20
@@ -413,11 +415,10 @@ The generated handlers are native Nest routes, so `RouterExplorer` logs them nor
 When `@nestjs/swagger` is installed, prisma-autoread detects it and automatically adds
 OpenAPI tags, operations, parameters, bodies, responses and content types. They appear
 in `SwaggerModule.createDocument()` with no prisma-autoread-specific Swagger setup.
-Nest 12 is required only when `methods` includes `QUERY`; `GET` and `POST` work on
-Nest 10–12.
+`methods: ['QUERY']` needs a Nest version with `RequestMethod.QUERY`.
 
 Fastify and Hono are typed structurally, so neither is a dependency. See
-[docs/frameworks.md](./docs/frameworks.md).
+[Use Fastify or Hono](./docs/en/guides/use-fastify-or-hono.md).
 
 ---
 
@@ -437,7 +438,8 @@ createAutoRead({
 ```
 
 Anything outside the allow-list returns `400`. Omit `security` (or use `'*'`) to allow
-everything. The policy applies to every dialect, the legacy one included.
+everything. The policy applies to every dialect, the legacy one included. Read the
+[limits of the checks](./docs/en/concepts/security.md#limits-of-the-checks).
 
 `fields` limits what a client may **ask for**; it does not change what Prisma returns.
 For columns that must never leave the server — hashes, tokens, internal flags — use
@@ -469,8 +471,8 @@ app.use((err, _req, res, _next) => res.status(err.status ?? 500).json({ error: e
 
 | Situation | Status |
 |---|---|
-| Unknown/again-disallowed field, bad operator, malformed RSQL/OData | `400` |
-| A backlog capability invoked before it exists | `501` |
+| Unknown or disallowed field, bad operator, malformed RSQL/OData | `400` |
+| No reader for the request, or an unregistered output format | `501` |
 
 An empty result is **not** an error (`200` with `data: []`).
 
@@ -488,7 +490,8 @@ AutoReadMiddleware.applyToRouter(router, { modelName: 'User', findByFilter });
 
 To adopt the new engine while keeping the **old GET query syntax**, just declare it
 with `createAutoRead({ ..., legacy: true })` (the default). When you're ready for the
-modern grammar, set `legacy: false`. `QUERY`/`POST` bodies are always Prisma-native.
+modern grammar, set `legacy: false`. `QUERY`/`POST` bodies are always Prisma-shaped.
+See [migrating from 0.x](./docs/en/reference/compatibility.md#migrating-from-0x).
 
 ---
 
@@ -507,21 +510,17 @@ HTTP (GET | QUERY | POST)
 ```
 
 Every input protocol produces the same `QuerySpec`, and every output format consumes
-the same result — so adding a protocol, format, route or framework is a self-contained
-class plus one registration.
+the same result. See [how it works](./docs/en/concepts/how-it-works.md).
 
 ---
 
 ## Documentation
 
-Full docs live in **[`docs/`](./docs/README.md)**:
+Full docs live in **[`docs/`](./docs/en/index.md)** ([Spanish](./docs/es/index.md)):
 
-| Guides | Internals |
-|---|---|
-| [Getting started](./docs/getting-started.md) · [Configuration](./docs/configuration.md) · [Query language](./docs/query-language.md) | [Architecture](./docs/ARCHITECTURE.md) |
-| [Protocols](./docs/protocols.md) · [Output formats](./docs/output-formats.md) · [Routes](./docs/routes.md) | [UML diagrams](./docs/diagrams/README.md) — context, containers, domain model, use cases, classes, sequences, state |
-| [Keywords](./docs/keywords.md) · [Security](./docs/security.md) · [Performance](./docs/performance.md) | |
-| [Frameworks](./docs/frameworks.md) · [Migration from 0.x](./docs/migration.md) | |
+| Start | Guides | Reference |
+|---|---|---|
+| [Installation](./docs/en/getting-started/installation.md) · [First use](./docs/en/getting-started/first-use.md) | [Protect an endpoint](./docs/en/guides/protect-an-endpoint.md) · [Pagination](./docs/en/guides/paginate-results.md) · [NestJS](./docs/en/guides/use-with-nestjs.md) · [Troubleshooting](./docs/en/guides/troubleshooting.md) | [Query language](./docs/en/reference/query-language.md) · [Configuration](./docs/en/reference/configuration.md) · [Errors](./docs/en/reference/errors.md) · [Compatibility](./docs/en/reference/compatibility.md) |
 
 **[14 runnable examples →](./examples/README.md)** — from a five-line endpoint to a
 complete API, covering every framework, protocol and output format.
