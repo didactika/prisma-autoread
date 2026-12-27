@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-27
+
+### Security
+
+- Update the development dependencies with known vulnerabilities:
+  `multer`, `js-yaml`, `effect`, `deepmerge-ts` and `semver`.
+- No change in the published code or in its dependencies.
+
 ## [1.2.0] - 2026-09-03
 
 Adds native NestJS integration with optional Swagger/OpenAPI metadata.
