@@ -3,6 +3,7 @@ import { DmmfRegistry, ModelMeta } from './dmmf/registry';
 import { ValueCoercer } from './dmmf/coercer';
 import { OperatorRegistry } from './operators';
 import { FieldMask } from './mask';
+import { InputGuard } from './input-guard';
 import type { FieldMeta, RelationMeta, CompositeMeta } from '../types/dmmf';
 import type {
     RawSpec,
@@ -50,7 +51,11 @@ export class QueryBuilder {
         };
         const spec: QuerySpec = {};
 
-        let where = raw.where ? QueryBuilder.buildWhere(raw.where, model, scope, 0) : undefined;
+        let where = raw.where !== undefined ? QueryBuilder.buildWhere(raw.where, model, scope, 0) : undefined;
+
+        if (raw.search !== undefined && typeof raw.search !== 'string') {
+            throw new BadRequest({ message: `'search' must be text` });
+        }
 
         // `search` convenience → OR (contains) across configured fields.
         // Hidden fields drop out: they must not be probed, not even indirectly.
@@ -72,7 +77,10 @@ export class QueryBuilder {
         }
 
         // Prisma forbids `select` and `include` together → select wins.
-        if (raw.select) {
+        if (raw.include !== undefined && !InputGuard.isPlainObject(raw.include)) {
+            throw new BadRequest({ message: `'include' must be an object of relations` });
+        }
+        if (raw.select !== undefined) {
             spec.select = QueryBuilder.buildSelect(raw.select, model, scope);
         } else if (raw.include) {
             const include = QueryBuilder.buildInclude(raw.include, model, scope, 0);
@@ -82,7 +90,9 @@ export class QueryBuilder {
 
         QueryBuilder.applyPagination(raw, spec, ctx, grouping);
 
-        if (raw.distinct) spec.distinct = QueryBuilder.fieldList(raw.distinct, model, scope, 'distinct');
+        if (raw.distinct) {
+            spec.distinct = QueryBuilder.comparedFields(raw.distinct, model, scope, 'distinct', 'distinct');
+        }
         if (raw.cursor !== undefined && raw.cursor !== '') {
             spec.cursor = QueryBuilder.buildCursor(raw.cursor, model, scope);
         }
@@ -90,8 +100,14 @@ export class QueryBuilder {
         QueryBuilder.applyAggregations(raw, spec, model, scope);
 
         // `having` uses Prisma's aggregation shape (field → _sum/_avg… → op).
-        if (raw.having && typeof raw.having === 'object') {
+        if (raw.having !== undefined) {
             spec.having = QueryBuilder.buildHaving(raw.having, model, scope, 0);
+        }
+
+        // Prisma needs an order to page over groups.
+        if (spec.by && !spec.orderBy && (spec.take !== undefined || spec.skip !== undefined)) {
+            const sortable = spec.by.filter(name => !model.isJson(name));
+            if (sortable.length > 0) spec.orderBy = sortable.map(name => ({ [name]: ctx.defaults.order }));
         }
 
         return spec;
@@ -118,7 +134,9 @@ export class QueryBuilder {
                 if (logical === 'NOT') {
                     out.NOT = QueryBuilder.buildWhere(value, model, scope, depth + 1);
                 } else {
-                    const branches = Array.isArray(value) ? value : Object.values(value as any);
+                    const branches = Array.isArray(value)
+                        ? value
+                        : Object.values(QueryBuilder.logicalValue(key, value));
                     out[logical] = branches.map((sub: any) =>
                         QueryBuilder.buildWhere(sub, model, scope, depth + 1),
                     );
@@ -170,7 +188,7 @@ export class QueryBuilder {
         depth: number,
     ): Record<string, any> {
         if (depth > scope.security.maxDepth) throw new BadRequest({ message: 'Filter nesting too deep' });
-        if (!QueryBuilder.isPlainObject(node)) {
+        if (!InputGuard.isPlainObject(node)) {
             throw new BadRequest({ message: 'Having must be an object' });
         }
 
@@ -182,9 +200,9 @@ export class QueryBuilder {
                 const build = (sub: unknown) => QueryBuilder.buildHaving(sub, model, scope, depth + 1);
                 // Unlike OR, Prisma also takes a single clause for AND and NOT.
                 const indexed = Array.isArray(value)
-                    || (QueryBuilder.isPlainObject(value) && Object.keys(value).every(k => /^\d+$/.test(k)));
+                    || (InputGuard.isPlainObject(value) && Object.keys(value).every(k => /^\d+$/.test(k)));
                 out[logical] = indexed || logical === 'OR'
-                    ? Object.values(value as object).map(build)
+                    ? Object.values(QueryBuilder.logicalValue(key, value)).map(build)
                     : build(value);
                 continue;
             }
@@ -207,7 +225,7 @@ export class QueryBuilder {
         depth: number,
     ): any {
         if (depth > scope.security.maxDepth) throw new BadRequest({ message: 'Filter nesting too deep' });
-        if (!QueryBuilder.isPlainObject(value)) return QueryBuilder.buildHavingOperand(value, field, false);
+        if (!InputGuard.isPlainObject(value)) return QueryBuilder.buildHavingOperand(value, field, false);
 
         const out: Record<string, any> = {};
         for (const [key, operand] of Object.entries(value)) {
@@ -218,7 +236,7 @@ export class QueryBuilder {
                     numeric ? QueryBuilder.aggregateField(key, field) : field,
                     numeric,
                 );
-            } else if (OperatorRegistry.field(key) === 'not' && QueryBuilder.isPlainObject(operand)) {
+            } else if (OperatorRegistry.field(key) === 'not' && InputGuard.isPlainObject(operand)) {
                 out.not = QueryBuilder.buildHavingCondition(operand, field, scope, depth + 1);
             } else {
                 Object.assign(out, QueryBuilder.buildHavingOperand({ [key]: operand }, field, false));
@@ -234,7 +252,7 @@ export class QueryBuilder {
         const check = (operand: unknown, key?: string): void => {
             if (Array.isArray(operand)) {
                 operand.forEach(item => check(item));
-            } else if (QueryBuilder.isPlainObject(operand)) {
+            } else if (InputGuard.isPlainObject(operand)) {
                 for (const [name, inner] of Object.entries(operand)) check(inner, name);
             } else if (
                 numeric && key !== 'mode' && operand !== null
@@ -244,9 +262,9 @@ export class QueryBuilder {
             }
         };
         const nested = (operand: unknown): boolean =>
-            QueryBuilder.isPlainObject(operand)
+            InputGuard.isPlainObject(operand)
             && Object.entries(operand).some(
-                ([key, inner]) => QueryBuilder.isPlainObject(inner) && (key !== 'not' || nested(inner)),
+                ([key, inner]) => InputGuard.isPlainObject(inner) && (key !== 'not' || nested(inner)),
             );
         if (nested(condition)) {
             throw new BadRequest({ message: `Invalid having value for field '${field.name}'` });
@@ -263,9 +281,11 @@ export class QueryBuilder {
         return { name: field.name, type, kind: 'scalar', isList: false };
     }
 
-    private static isPlainObject(value: unknown): value is Record<string, unknown> {
-        return value !== null && typeof value === 'object'
-            && !Array.isArray(value) && !(value instanceof Date);
+    private static logicalValue(operator: string, value: unknown): object {
+        if (value === null || value === undefined) {
+            throw new BadRequest({ message: `'${operator}' expects filter objects` });
+        }
+        return value as object;
     }
 
     private static buildRelation(
@@ -450,10 +470,12 @@ export class QueryBuilder {
         model: ModelMeta,
         scope: BuildScope,
     ): Array<Record<string, SortDir>> {
-        return orderBy.map(entry => {
-            const [field, dir] = Object.entries(entry)[0];
-            const resolved = QueryBuilder.resolveField(model, field, scope, 'sort by');
-            return { [resolved.name]: dir === 'desc' ? 'desc' : 'asc' } as Record<string, SortDir>;
+        return orderBy.flatMap(entry => {
+            InputGuard.sortEntry(entry);
+            return Object.entries(entry).map(([field, value]) => {
+                const { name } = QueryBuilder.resolveField(model, field, scope, 'sort by');
+                return { [name]: InputGuard.sortValue(name, value) as SortDir };
+            });
         });
     }
 
@@ -462,8 +484,14 @@ export class QueryBuilder {
         model: ModelMeta,
         scope: BuildScope,
     ): Record<string, any> {
+        if (!InputGuard.isPlainObject(fields) || Object.keys(fields).length === 0) {
+            throw new BadRequest({ message: `'select' must be an object naming at least one field` });
+        }
         const out: Record<string, any> = {};
-        for (const key of Object.keys(fields)) {
+        for (const [key, flag] of Object.entries(fields)) {
+            if (!QueryBuilder.isFlag(flag)) {
+                throw new BadRequest({ message: `'select' takes true or false for '${key}'` });
+            }
             // An embedded composite document can be projected as a whole.
             const composite = !FieldMask.hides(scope.mask, key) && model.composite(key);
             if (composite) {
@@ -498,7 +526,10 @@ export class QueryBuilder {
                 throw new BadRequest({ message: `Cannot include unknown relation '${key}' on ${model.name}` });
             }
             QueryBuilder.assertRelationAllowed(relation, scope.security);
-            if (value && typeof value === 'object' && !Array.isArray(value)) {
+            if (typeof value !== 'boolean' && typeof value !== 'string' && !InputGuard.isPlainObject(value)) {
+                throw new BadRequest({ message: `Invalid include on relation '${relation.name}'` });
+            }
+            if (InputGuard.isPlainObject(value)) {
                 const related = DmmfRegistry.model(relation.target);
                 const inner = QueryBuilder.descend(scope, relation.name);
                 out[relation.name] = { include: QueryBuilder.buildInclude(value, related, inner, depth + 1) };
@@ -520,6 +551,10 @@ export class QueryBuilder {
         if (raw.limit !== undefined && raw.limit < 0) {
             throw new BadRequest({ message: `'limit' must not be negative` });
         }
+        if (raw.limit !== undefined) InputGuard.integer('limit', raw.limit);
+        if (raw.take !== undefined) InputGuard.integer('take', raw.take);
+        if (raw.page !== undefined) InputGuard.integer('page', raw.page);
+        if (raw.skip !== undefined) InputGuard.offset(raw.skip);
         // A negative `take` pages backwards, so only its size is capped.
         const cap = (take: number) => Math.sign(take) * Math.min(Math.abs(take), ctx.defaults.maxLimit);
 
@@ -531,6 +566,7 @@ export class QueryBuilder {
                 // Cursor mode: leave skip undefined so the executor skips the cursor row.
             } else {
                 spec.skip = (Math.max(1, raw.page ?? 1) - 1) * Math.abs(spec.take);
+                InputGuard.offset(spec.skip);
             }
             return;
         }
@@ -541,6 +577,7 @@ export class QueryBuilder {
         if (raw.skip !== undefined) spec.skip = raw.skip;
         else if (raw.page !== undefined && spec.take) {
             spec.skip = (Math.max(1, raw.page) - 1) * Math.abs(spec.take);
+            InputGuard.offset(spec.skip);
         }
     }
 
@@ -550,46 +587,77 @@ export class QueryBuilder {
         model: ModelMeta,
         scope: BuildScope,
     ): void {
-        if (raw.by) spec.by = QueryBuilder.fieldList(raw.by, model, scope, 'group by');
-        if (raw.sum) spec._sum = QueryBuilder.fieldFlags(raw.sum, model, scope);
-        if (raw.avg) spec._avg = QueryBuilder.fieldFlags(raw.avg, model, scope);
-        if (raw.min) spec._min = QueryBuilder.fieldFlags(raw.min, model, scope);
-        if (raw.max) spec._max = QueryBuilder.fieldFlags(raw.max, model, scope);
+        if (raw.by) spec.by = QueryBuilder.comparedFields(raw.by, model, scope, 'by', 'group by');
+        if (raw.sum) spec._sum = QueryBuilder.fieldFlags(raw.sum, model, scope, 'sum');
+        if (raw.avg) spec._avg = QueryBuilder.fieldFlags(raw.avg, model, scope, 'avg');
+        if (raw.min) spec._min = QueryBuilder.fieldFlags(raw.min, model, scope, 'min');
+        if (raw.max) spec._max = QueryBuilder.fieldFlags(raw.max, model, scope, 'max');
 
         if (raw.count === true || raw.count === 'true') {
             spec._count = true;
         } else if ((typeof raw.count === 'string' && raw.count !== 'false') || Array.isArray(raw.count)) {
-            spec._count = QueryBuilder.fieldFlags(raw.count, model, scope);
+            spec._count = QueryBuilder.fieldFlags(raw.count, model, scope, 'count');
+        } else if (raw.count !== undefined && raw.count !== false && raw.count !== 'false') {
+            throw new BadRequest({ message: `'count' takes true, false or field names` });
         }
     }
 
-    private static toList(value: string | string[]): string[] {
-        return (Array.isArray(value) ? value : String(value).split(','))
-            .map(item => (typeof item === 'string' ? item.trim() : item))
-            .filter(Boolean) as string[];
+    private static toList(value: unknown, parameter: string): string[] {
+        const items: unknown[] = Array.isArray(value)
+            ? value
+            : typeof value === 'string' ? value.split(',') : [value];
+        if (!items.every((item): item is string => typeof item === 'string')) {
+            throw new BadRequest({ message: `'${parameter}' expects field names` });
+        }
+        return items.map(item => item.trim()).filter(Boolean);
     }
 
     private static fieldList(
-        value: string | string[],
+        value: unknown,
         model: ModelMeta,
         scope: BuildScope,
+        parameter: string,
         verb: string,
-    ): string[] {
-        return QueryBuilder.toList(value).map(
-            name => QueryBuilder.resolveField(model, name, scope, verb).name,
+    ): FieldMeta[] {
+        return QueryBuilder.toList(value, parameter).map(
+            name => QueryBuilder.resolveField(model, name, scope, verb),
         );
     }
 
-    private static fieldFlags(
-        value: string | string[],
+    /**
+     * Field names whose whole values Prisma compares (`distinct`, `by`). A JSON
+     * column with hidden keys is refused: the result would reveal that they differ.
+     */
+    private static comparedFields(
+        value: unknown,
         model: ModelMeta,
         scope: BuildScope,
+        parameter: string,
+        verb: string,
+    ): string[] {
+        return QueryBuilder.fieldList(value, model, scope, parameter, verb).map(field => {
+            if (field.type === 'Json' && FieldMask.child(scope.mask, field.name)) {
+                throw new BadRequest({ message: `Cannot use '${field.name}' in ${verb}` });
+            }
+            return field.name;
+        });
+    }
+
+    private static fieldFlags(
+        value: unknown,
+        model: ModelMeta,
+        scope: BuildScope,
+        parameter: string,
     ): Record<string, true> {
         const out: Record<string, true> = {};
-        for (const name of QueryBuilder.toList(value)) {
-            out[QueryBuilder.resolveField(model, name, scope, 'aggregate').name] = true;
+        for (const field of QueryBuilder.fieldList(value, model, scope, parameter, 'aggregate')) {
+            out[field.name] = true;
         }
         return out;
+    }
+
+    private static isFlag(value: unknown): boolean {
+        return typeof value === 'boolean' || value === 'true' || value === 'false';
     }
 
     /**
@@ -604,14 +672,18 @@ export class QueryBuilder {
             const { fields, relations } = scope.security;
             const restricted = !!scope.mask || fields !== '*' || relations !== '*';
             const out: Record<string, any> = {};
+            if (Object.keys(value).length === 0) {
+                throw new BadRequest({ message: `'cursor' must not be an empty object` });
+            }
             for (const [key, operand] of Object.entries(value)) {
                 if (restricted) {
                     out[key] = QueryBuilder.buildRestrictedCursor(key, operand, model, scope);
                     continue;
                 }
                 const field = model.field(key);
-                // Unknown keys pass through: Prisma also accepts a compound unique
-                // (`{ userId_campusId: { … } }`), which is no single field.
+                // Unknown keys holding an object pass through: Prisma also accepts a
+                // compound unique (`{ userId_campusId: { … } }`), which is no single field.
+                if (!field && !InputGuard.isPlainObject(operand)) throw QueryBuilder.unknown(key, model, scope);
                 out[key] = field ? QueryBuilder.cursorValue(operand, field) : operand;
             }
             return out;
@@ -639,13 +711,13 @@ export class QueryBuilder {
     ): any {
         const member = (name: string, value: unknown) => {
             const field = QueryBuilder.resolveField(model, name, scope, 'paginate by');
-            if (QueryBuilder.isPlainObject(value) || Array.isArray(value)) {
+            if (InputGuard.isPlainObject(value) || Array.isArray(value)) {
                 throw QueryBuilder.badCursor(value, field);
             }
             return QueryBuilder.cursorValue(value, field);
         };
 
-        const compound = QueryBuilder.isPlainObject(operand)
+        const compound = InputGuard.isPlainObject(operand)
             && !FieldMask.hides(scope.mask, key)
             && !OperatorRegistry.logical(key)
             && !model.field(key)
@@ -676,11 +748,12 @@ export class QueryBuilder {
         // Coercion is best-effort: an unconvertible value comes back as the raw
         // string, which Prisma would then reject with a validation error of its own.
         const fits =
-            field.type === 'Int' || field.type === 'Float' || field.type === 'Decimal'
-                ? typeof coerced === 'number'
+            field.type === 'Int' ? Number.isSafeInteger(coerced)
+                : field.type === 'Float' || field.type === 'Decimal' ? Number.isFinite(coerced)
                 : field.type === 'BigInt' ? typeof coerced === 'bigint'
-                : field.type === 'DateTime' ? coerced instanceof Date
-                : true;
+                : field.type === 'DateTime' ? coerced instanceof Date && !Number.isNaN(coerced.getTime())
+                : field.type === 'String' ? typeof coerced === 'string'
+                : typeof coerced === 'string' || typeof coerced === 'boolean';
         if (!fits) throw QueryBuilder.badCursor(value, field);
 
         return coerced;

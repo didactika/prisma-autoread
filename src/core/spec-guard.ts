@@ -30,9 +30,11 @@ export class SpecGuard {
         }
         for (const name of spec.distinct ?? []) {
             SpecGuard.field(name, model, security, mask, 'distinct');
+            SpecGuard.compared(name, model, mask, 'distinct');
         }
         for (const name of spec.by ?? []) {
             SpecGuard.field(name, model, security, mask, 'group by');
+            SpecGuard.compared(name, model, mask, 'group by');
         }
         if (spec.include) SpecGuard.include(spec.include, model, security, mask, 0);
     }
@@ -100,6 +102,13 @@ export class SpecGuard {
         if (!child || value === null || !model.isJson(name)) return;
         if (!FieldMask.allowsJsonPath(child, (value as { path?: unknown }).path)) {
             throw new BadRequest({ message: `Filter on '${name}' needs a 'path' to a readable value` });
+        }
+    }
+
+    /** A JSON column with hidden keys cannot be compared as a whole value. */
+    private static compared(name: string, model: ModelMetadata, mask: MaskNode | undefined, verb: string): void {
+        if (model.isJson(name) && FieldMask.child(mask, name)) {
+            throw new BadRequest({ message: `Cannot use '${name}' in ${verb}` });
         }
     }
 

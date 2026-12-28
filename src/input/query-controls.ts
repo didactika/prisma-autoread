@@ -1,3 +1,4 @@
+import { InputGuard } from '../core/input-guard';
 import type { RawSpec, SortDir } from '../types/query';
 import type { KeywordMap } from '../types/keywords';
 
@@ -17,21 +18,24 @@ export class QueryControlsParser {
         const raw: RawSpec = {};
 
         if (typeof query[k.sort] === 'string') raw.orderBy = QueryControlsParser.sort(query[k.sort]);
-        if (typeof query[k.fields] === 'string') raw.select = QueryControlsParser.fields(query[k.fields]);
+        if (typeof query[k.fields] === 'string') {
+            const select = QueryControlsParser.fields(query[k.fields]);
+            if (Object.keys(select).length > 0) raw.select = select;
+        }
         if (query[k.include]) raw.include = QueryControlsParser.include(query[k.include]);
-        if (query[k.page] !== undefined) raw.page = QueryControlsParser.int(query[k.page]);
-        if (query[k.limit] !== undefined) raw.limit = QueryControlsParser.int(query[k.limit]);
-        if (typeof query[k.search] === 'string') raw.search = query[k.search];
+        raw.page = InputGuard.queryInteger(k.page, query[k.page]);
+        raw.limit = InputGuard.queryInteger(k.limit, query[k.limit]);
+        if (query[k.search] !== undefined) raw.search = query[k.search];
 
         if (query[k.distinct]) raw.distinct = query[k.distinct];
         if (query[k.cursor] !== undefined) raw.cursor = query[k.cursor];
-        if (query[k.count] !== undefined) raw.count = query[k.count];
+        if (query[k.count] !== undefined && query[k.count] !== '') raw.count = query[k.count];
         if (query[k.sum]) raw.sum = query[k.sum];
         if (query[k.avg]) raw.avg = query[k.avg];
         if (query[k.min]) raw.min = query[k.min];
         if (query[k.max]) raw.max = query[k.max];
         if (query[k.by]) raw.by = query[k.by];
-        if (query[k.having] && typeof query[k.having] === 'object') raw.having = query[k.having];
+        if (query[k.having] !== undefined && query[k.having] !== '') raw.having = query[k.having];
 
         return raw;
     }

@@ -68,10 +68,10 @@ Una petición se lee como OData solo si lleva `$filter`, `$orderby` o `$select`.
 | Clave | Notas |
 |---|---|
 | `where` | Operadores como en el [lenguaje de consulta](page:reference/query-language). `AND` y `OR` son listas, `NOT` es un objeto. No se admite `{ "is": null }` en una relación |
-| `orderBy` | Una lista de objetos de un campo, o un objeto |
+| `orderBy` | Una lista de objetos, o un objeto; varios campos en un objeto se aplican en orden. Un campo admite `asc` o `desc`, en mayúsculas o minúsculas, o `{ "sort": "asc", "nulls": "last" }` (`first` o `last`, para columnas anulables) |
 | `select` | Campos escalares a `true` |
 | `include` | `{ "posts": { "comments": true } }`, sin clave `include` anidada |
-| `page`, `limit`, `skip`, `take` | Números. `limit` y `take` se recortan a `maxLimit`; un `take` negativo pagina hacia atrás y un `limit` negativo es un `400` |
+| `page`, `limit`, `skip`, `take` | Números enteros, o texto que contenga uno. `limit` y `take` se recortan a `maxLimit`; un `take` negativo pagina hacia atrás y un `limit` negativo es un `400` |
 | `search`, `distinct`, `cursor` | Como en la URL |
 | `by`, `having` | [Group-by](page:guides/aggregate-and-group) |
 | `sum`, `avg`, `min`, `max`, `count` | También `_sum`, `_avg`, `_min`, `_max`, `_count` |

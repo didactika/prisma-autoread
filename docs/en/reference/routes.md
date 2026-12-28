@@ -28,7 +28,7 @@ Every route answers to every method in `methods`. On Express, a request with ano
 |---|---|---|
 | `sum`, `avg`, `min`, `max` | Comma-separated fields | `aggregate`, `groupBy` |
 | `count` | `true` or comma-separated fields | `aggregate`, `groupBy` |
-| `by` | Comma-separated fields, required | `groupBy` |
+| `by` | Comma-separated fields, required: without it the answer is a `400` | `groupBy` |
 | `having` | Prisma `having` object, checked against the access policy | `groupBy` |
 
 A JSON body takes the same names, and also the Prisma spellings `_sum`, `_avg`, `_min`, `_max` (as objects) and `_count`. `BigInt` results are numbers, or text beyond the safe integer range, and `Decimal` results are numbers. Hidden fields are removed from the rows of `group-by`.

@@ -10,12 +10,12 @@ order: 10
 |---|---|
 | Node.js 20 o posterior | |
 | `@prisma/client` 5 o posterior | Con un cliente generado por el generador `prisma-client-js`. La librería lee el esquema de `Prisma.dmmf` de ese paquete |
-| `express` 4 o posterior | Necesario con cualquier framework, también con Fastify y Hono, porque el paquete lo carga al importarse |
+| `express` 4 o posterior | Solo para aplicaciones Express. Opcional: lo carga el enlace con Express, en los endpoints que admiten `QUERY` o `POST` |
 | Aplicaciones NestJS | `@nestjs/common`, `@nestjs/core`, `reflect-metadata` y `rxjs`. `@nestjs/swagger` es opcional |
 
 ## Instalar
 
-1. Instala la librería y sus dependencias par (peer dependencies).
+1. Instala la librería y sus dependencias par (peer dependencies). Omite `express` si no lo usas.
 
    ```bash
    npm install @didactika/prisma-autoread @prisma/client express
@@ -26,6 +26,8 @@ order: 10
    ```bash
    npx prisma generate
    ```
+
+Los proyectos TypeScript sin Express no necesitan `@types/express`. Sin él, los tipos de Express que nombran los middlewares 0.x se leen como `any`.
 
 **Resultado esperado:** `import { createAutoRead } from '@didactika/prisma-autoread'` se resuelve. El paquete incluye CommonJS, módulos ES y declaraciones de TypeScript.
 

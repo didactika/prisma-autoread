@@ -24,7 +24,7 @@ order: 20
 | `jsonPathSyntax` | según el proveedor | `'array'` o `'string'` |
 | `cache` | desactivada | `true` (500 planes) o `{ max }` |
 | `onQuery` | | Callback de telemetría |
-| `basePathPrefix` | `''` | Texto que se inserta en los enlaces generados, entre el host y la ruta |
+| `basePathPrefix` | ninguno | Prefijo de los enlaces generados. Express lo inserta antes de la ruta de montaje. NestJS lo añade si la ruta de montaje no empieza ya por él. Fastify y Hono lo usan como ruta de montaje completa, que si no toman de la ruta de la petición |
 
 Sin `model`, o sin `delegate` ni `findByFilter`, `createAutoRead` lanza un error.
 

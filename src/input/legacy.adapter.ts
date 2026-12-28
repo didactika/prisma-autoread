@@ -1,4 +1,4 @@
-import express from 'express';
+import type { RequestHandler, Router } from 'express';
 import FilterMiddleware from '../legacy/filter.middleware';
 import AutoReadMiddleware from '../legacy/auto-read.middleware';
 import { SpecGuard } from '../core/spec-guard';
@@ -20,7 +20,8 @@ export interface LegacyAdapterOptions {
  *
  * Rather than re-implement any of it, it drives the **frozen** legacy middleware
  * pipeline and captures the exact Prisma args it builds, so behaviour can never
- * drift from the original engine.
+ * drift from the original engine. The steps run without an Express router, so
+ * Express does not have to be installed.
  *
  * The captured args are then run through {@link SpecGuard}, because the frozen
  * pipeline knows nothing about `security`: without that pass, allow-lists and
@@ -58,7 +59,11 @@ export class LegacyAdapter implements InputAdapter {
                 if (unknown) return fail(new BadRequest({ message: `Unknown field '${unknown}'` }));
             }
 
-            const router = express.Router();
+            const chain: RequestHandler[] = [];
+            const router = {
+                use: (handler: RequestHandler) => chain.push(handler),
+                get: (_path: string, handler: RequestHandler) => chain.push(handler),
+            } as unknown as Router;
             router.use(FilterMiddleware.processQueryFilters(this.options.modelName));
             AutoReadMiddleware.applyToRouter(router, {
                 modelName: this.options.modelName,
@@ -97,10 +102,20 @@ export class LegacyAdapter implements InputAdapter {
                 setHeader() { return this; },
             };
 
-            (router as unknown as express.RequestHandler)(request, response, (err?: any) => {
-                if (err) return fail(err);
-                try { resolve(guarded(captured)); } catch (guardErr) { fail(guardErr); }
-            });
+            const run = (index: number): void => {
+                const handler = chain[index];
+                if (!handler) {
+                    try { resolve(guarded(captured)); } catch (guardErr) { fail(guardErr); }
+                    return;
+                }
+                const next = (err?: unknown) => (err ? fail(err) : run(index + 1));
+                try {
+                    Promise.resolve(handler(request, response, next)).catch(fail);
+                } catch (err) {
+                    fail(err);
+                }
+            };
+            run(0);
         });
     }
 

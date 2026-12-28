@@ -39,7 +39,8 @@ Un `200` con la misma forma que la respuesta de `GET`. Las claves del cuerpo est
 
 Tres cosas cambian respecto a `GET`:
 
-- `page`, `limit`, `skip` y `take` deben ser números JSON. Una cadena se ignora.
+- `page`, `limit`, `skip` y `take` son números enteros; `"5"` se lee como `5`.
+- Un `where`, `search`, `having` o `count` de tipo erróneo es un `400`, para que nunca se descarte un filtro sin avisar.
 - Los `_links` de la respuesta no llevan el cuerpo: vuelve a enviarlo con el `page` o `cursor` del enlace.
 - Sin cuerpo JSON, Express 5 y Hono responden `501`; Express 4 responde con el listado sin filtrar.
 

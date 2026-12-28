@@ -1,5 +1,7 @@
 import { QueryBuilder } from '../core/query-builder';
 import { QueryControlsParser } from './query-controls';
+import { InputGuard } from '../core/input-guard';
+import { BadRequest } from '../errors';
 import { ODataParser } from './parsers/odata-parser';
 import type { InputAdapter, AdapterContext } from '../types/adapters';
 import type { RequestInput, RawSpec, QuerySpec, SortDir } from '../types/query';
@@ -21,7 +23,7 @@ export class ODataAdapter implements InputAdapter {
         if (input.method !== 'GET') return false;
         const query = input.query ?? {};
         return (
-            typeof query.$filter === 'string' ||
+            query.$filter !== undefined ||
             typeof query.$orderby === 'string' ||
             typeof query.$select === 'string'
         );
@@ -31,13 +33,21 @@ export class ODataAdapter implements InputAdapter {
         const query = input.query ?? {};
         const raw: RawSpec = {};
 
+        for (const name of ['$filter', '$search'] as const) {
+            if (query[name] !== undefined && typeof query[name] !== 'string') {
+                throw new BadRequest({ message: `'${name}' must be a single text value` });
+            }
+        }
         if (typeof query.$filter === 'string' && query.$filter.trim()) {
             raw.where = ODataParser.parse(query.$filter);
         }
         if (typeof query.$orderby === 'string') raw.orderBy = ODataAdapter.orderBy(query.$orderby);
-        if (typeof query.$select === 'string') raw.select = QueryControlsParser.fields(query.$select);
-        if (query.$top !== undefined) raw.limit = QueryControlsParser.int(query.$top);
-        if (query.$skip !== undefined) raw.skip = QueryControlsParser.int(query.$skip);
+        if (typeof query.$select === 'string') {
+            const select = QueryControlsParser.fields(query.$select);
+            if (Object.keys(select).length > 0) raw.select = select;
+        }
+        raw.limit = InputGuard.queryInteger('$top', query.$top);
+        raw.skip = InputGuard.queryInteger('$skip', query.$skip);
         if (typeof query.$search === 'string') raw.search = query.$search;
 
         return QueryBuilder.build(raw, ctx.model as any, ctx.build);
@@ -50,8 +60,9 @@ export class ODataAdapter implements InputAdapter {
             .map(token => token.trim())
             .filter(Boolean)
             .map(token => {
-                const [field, direction] = token.split(/\s+/);
-                return { [field]: (direction?.toLowerCase() === 'desc' ? 'desc' : 'asc') as SortDir };
+                const [field, ...rest] = token.split(/\s+/);
+                const direction = rest.length ? rest.join(' ').toLowerCase() : 'asc';
+                return { [field]: direction as SortDir };
             });
     }
 }

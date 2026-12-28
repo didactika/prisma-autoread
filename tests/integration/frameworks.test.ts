@@ -125,6 +125,45 @@ describe('[Integration] Hono binding', () => {
     });
 });
 
+// ── Links under a mount prefix ────────────────────────────────────────────────
+
+describe.each([
+    ['derived from the request path', undefined, 'http://host/api/users'],
+    ['taken from basePathPrefix', '/public', 'http://host/public'],
+    ['empty when basePathPrefix is empty', '', 'http://host'],
+])('[Integration] pagination links %s', (_name, basePathPrefix, base) => {
+    const options = () => ({ ...baseOptions(makeDelegate().delegate), basePathPrefix });
+
+    it('in Fastify', async () => {
+        const registered: any[] = [];
+        const fastify = { route: (opts: any) => { registered.push(opts); return fastify; } };
+        createAutoRead(options()).applyToFastify(fastify);
+
+        const reply = {
+            payload: undefined as any,
+            code() { return this; },
+            send(body: any) { this.payload = body; return this; },
+            type() { return this; },
+        };
+        await registered[0].handler(
+            { method: 'GET', url: '/api/users?limit=1', headers: { host: 'host' }, protocol: 'http' },
+            reply,
+        );
+
+        expect(JSON.parse(JSON.stringify(reply.payload))._links.self.href).toBe(`${base}/?page=1&limit=1`);
+    });
+
+    it('in Hono', async () => {
+        const registered: any[] = [];
+        const app = { on: (_m: any, _p: any, handler: any) => { registered.push(handler); return app; } };
+        createAutoRead(options()).applyToHono(app);
+
+        const res: any = await registered[0](honoContext('http://host/api/users?limit=1'));
+
+        expect(JSON.parse(JSON.stringify(res.body))._links.self.href).toBe(`${base}/?page=1&limit=1`);
+    });
+});
+
 // ── Configurable keywords, end to end ──────────────────────────────────────────
 
 describe('[Integration] configurable keywords', () => {

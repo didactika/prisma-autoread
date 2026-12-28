@@ -28,7 +28,7 @@ Todas las rutas responden a todos los métodos de `methods`. En Express, una pet
 |---|---|---|
 | `sum`, `avg`, `min`, `max` | Campos separados por comas | `aggregate`, `groupBy` |
 | `count` | `true` o campos separados por comas | `aggregate`, `groupBy` |
-| `by` | Campos separados por comas, obligatorio | `groupBy` |
+| `by` | Campos separados por comas, obligatorio: sin él la respuesta es un `400` | `groupBy` |
 | `having` | Objeto `having` de Prisma, comprobado contra la política de acceso | `groupBy` |
 
 Un cuerpo JSON admite los mismos nombres y también las formas de Prisma `_sum`, `_avg`, `_min`, `_max` (como objetos) y `_count`. Los resultados `BigInt` son números, o texto fuera del rango seguro de enteros, y los `Decimal` son números. Los campos ocultos se quitan de las filas de `group-by`.

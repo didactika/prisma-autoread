@@ -41,7 +41,7 @@ order: 40
    → { "data": [ { "_count": 1, "role": "admin" }, { "_count": 4, "role": "user" } ] }
    ```
 
-5. Give a group-by a `limit` and sort by one of the grouped fields, which Prisma requires. `limit` and `take` are capped at `defaults.maxLimit`.
+5. Page a group-by with `limit`. Without a sort, the groups are ordered by the `by` fields; a sort must use those fields. `limit` and `take` are capped at `defaults.maxLimit`.
 
    ```text
    GET /users/group-by?by=role&sort=role&limit=10
@@ -50,7 +50,7 @@ order: 40
 ## Expected result
 
 - `aggregate` without any aggregation answers `{ "_count": n }`.
-- `group-by` always includes `_count`, and applies no default sort or page size.
+- `group-by` always includes `_count`, and applies no default page size. It sorts by the `by` fields only when paged without a sort.
 - These routes ignore the output format.
 
 `having` uses the shape of Prisma: a field, or an aggregation of a field, with its operator, combined with `AND`, `OR` and `NOT`. Its fields follow the [access policy](page:concepts/security#the-access-policy) like those of a filter, and `_count`, `_avg` and `_sum` take numbers.

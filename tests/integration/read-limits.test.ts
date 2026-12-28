@@ -116,7 +116,7 @@ describe('[Integration] group-by rows', () => {
             { security: { hidden: ['metadata.secret'] } },
             [{ metadata: { secret: 'x', theme: 'dark' }, _count: 1 }],
         );
-        const res = await request(app).post('/users/group-by').send({ by: ['metadata'] });
+        const res = await request(app).post('/users/group-by').send({ by: ['active'] });
 
         expect(res.body.data).toEqual([{ metadata: { theme: 'dark' }, _count: 1 }]);
     });
