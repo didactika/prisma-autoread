@@ -3,7 +3,8 @@ export interface PrismaDelegate {
     findMany(args: any): Promise<any[]>;
     count(args: any): Promise<number>;
     aggregate?(args: any): Promise<any>;
-    groupBy?(args: any): Promise<any[]>;
+    /** Typed loosely because Prisma's generic `groupBy` cannot be compared with a stricter signature without `strict`. */
+    groupBy?: (...args: any[]) => any;
 }
 
 /** Legacy-style callback that runs the query and returns rows (+ optional total). */
