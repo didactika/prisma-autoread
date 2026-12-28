@@ -13,10 +13,18 @@ export class ListRoute extends Route {
         const adapter = ctx.output.get(ctx.outputFormat);
         if (!adapter) throw new NotImplementedError(`output format '${ctx.outputFormat}'`);
 
-        const result = await ctx.executor.list(spec);
-        // Redact last, so a hidden column cannot slip through `include`, a wildcard
+        const cursorField = ListRoute.cursorField(spec, ctx);
+        // The next cursor needs the id even when the client did not select it.
+        const added = cursorField && spec.select && !spec.select[cursorField] ? cursorField : undefined;
+        const result = await ctx.executor.list(
+            added ? { ...spec, select: { ...spec.select, [added]: true } } : spec,
+        );
+        // Redact before formatting, so a hidden column cannot slip through `include`, a wildcard
         // or an embedded document, whichever way the row was fetched.
-        const data = result.data.map(item => FieldMask.apply(Serializer.sanitize(item), ctx.hidden));
+        const data = result.data.map(item => {
+            const row = FieldMask.apply(Serializer.sanitize(item), ctx.hidden);
+            return added ? ListRoute.without(row, added) : row;
+        });
 
         const body = adapter.format(
             { data, total: result.total },
@@ -29,21 +37,33 @@ export class ListRoute extends Route {
                 resource: ctx.resource,
                 keywords: ctx.keywords,
                 cursorMode: spec.cursor !== undefined,
-                nextCursor: ListRoute.nextCursor(spec, data, ctx),
+                nextCursor: ListRoute.nextCursor(spec, result.data, cursorField),
             },
         );
 
         return { body, contentType: adapter.contentType };
     }
 
-    /** In cursor mode, expose the last row's id while a full page came back. */
+    /** The id that feeds the next cursor: only in cursor mode, never when hidden. */
+    private static cursorField(spec: QuerySpec, ctx: RouteExecutionContext): string | undefined {
+        if (spec.cursor === undefined || !ctx.idField) return undefined;
+        return FieldMask.hides(ctx.hidden, ctx.idField) ? undefined : ctx.idField;
+    }
+
+    /** A copy of `row` without `field`. */
+    private static without(row: any, field: string): any {
+        const { [field]: _omitted, ...rest } = row;
+        return rest;
+    }
+
+    /** The id of the last row, read before masking, while a full page came back. */
     private static nextCursor(
         spec: QuerySpec,
-        data: any[],
-        ctx: RouteExecutionContext,
+        rows: any[],
+        cursorField?: string,
     ): string | number | undefined {
-        if (spec.cursor === undefined || !ctx.idField || data.length === 0) return undefined;
-        const take = spec.take ?? data.length;
-        return data.length >= take ? (data[data.length - 1] as any)?.[ctx.idField] : undefined;
+        if (!cursorField || rows.length === 0) return undefined;
+        const take = spec.take ?? rows.length;
+        return rows.length >= take ? Serializer.sanitize(rows[rows.length - 1]?.[cursorField]) : undefined;
     }
 }

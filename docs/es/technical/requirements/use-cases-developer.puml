@@ -1,0 +1,23 @@
+@startuml
+' generated (index); edit the use-case cards, not this file
+!theme plain
+skinparam linetype polyline
+left to right direction
+
+actor "Desarrollador" as A_Developer
+
+rectangle "prisma-autoread" {
+  package "Declaración" {
+    usecase "Declarar un endpoint" as UC_declareEndpoint
+    usecase "Ampliar un endpoint" as UC_extendEndpoint
+  }
+}
+
+A_Developer --> UC_declareEndpoint
+A_Developer --> UC_extendEndpoint
+
+legend
+  No dibujados: 2 casos de uso de otros actores
+end legend
+
+@enduml

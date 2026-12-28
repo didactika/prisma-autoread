@@ -33,9 +33,9 @@ Cuando `fields`, `relations` o `hidden` restringen el endpoint, un cursor en for
 
 Una petición que la política rechaza:
 
-![Secuencia de una petición rechazada antes de consultar la base de datos](asset:diagrams/sequence-rejected.svg)
+El [diseño de Listar registros](page:technical/requirements/use-cases/listRecords) la dibuja junto al flujo principal.
 
-La misma política se aplica a todas las sintaxis, incluida la de 0.x. La caché de planes guarda solo planes que la han superado, y su clave contiene el método, la ruta, la cadena de consulta y el cuerpo.
+La misma política vale para todas las sintaxis incluidas, también la de 0.x. Un adaptador de entrada propio tiene que comprobarla él, por ejemplo con `QueryBuilder.build` y el contexto que recibe. Los campos ocultos se quitan igualmente de las filas de `list` y `group-by`. La caché de planes guarda el plan que devuelve el adaptador, y su clave contiene el método, la ruta, la cadena de consulta y el cuerpo.
 
 ## Límites de las comprobaciones
 

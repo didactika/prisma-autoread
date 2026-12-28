@@ -6,7 +6,7 @@ order: 10
 
 A declaration with `createAutoRead` builds an endpoint: the model, the data source, the routes, the accepted methods and the access policy. Binding it to a framework registers one handler per route. The handlers only translate requests and responses; one pipeline does the rest, so every framework behaves the same way.
 
-![Containers: bindings, controller, input adapters, query builder, routes, executor and output adapters, with Prisma and the database](asset:diagrams/containers.svg)
+The [technical documentation](page:technical) draws the packages and their dependencies.
 
 ## The path of a request
 
@@ -19,13 +19,13 @@ A declaration with `createAutoRead` builds an endpoint: the model, the data sour
 
 The transport (HTTP method) and the syntax of the query are independent: every syntax produces the same plan, and every output format reads the same result.
 
-![Sequence of a list request that is not in the cache](asset:diagrams/sequence-list.svg)
+The [design of List records](page:technical/requirements/use-cases/listRecords) draws the sequence of a list request.
 
 With `legacy: true`, step 3 runs the middleware of the 0.x releases, captures the Prisma arguments it builds and checks them against the access policy.
 
 ## How a request can end
 
-![States of a request inside the pipeline, including every way it can be rejected](asset:diagrams/state.svg)
+The [specification of List records](page:technical/requirements/use-cases/listRecords) draws the ways a list request can be refused.
 
 A request is answered with `200`, passed on by Express when the endpoint does not accept its method, or ends in an error: see [Errors](page:reference/errors). In the modern syntaxes nothing reaches the database before the checks of step 4.
 

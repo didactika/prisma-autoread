@@ -1,0 +1,23 @@
+@startuml
+' generated (index); edit the use-case cards, not this file
+!theme plain
+skinparam linetype polyline
+left to right direction
+
+actor "API client" as A_ApiClient
+
+rectangle "prisma-autoread" {
+  package "Reading" {
+    usecase "List records" as UC_listRecords
+    usecase "Summarize records" as UC_summarizeRecords
+  }
+}
+
+A_ApiClient --> UC_listRecords
+A_ApiClient --> UC_summarizeRecords
+
+legend
+  Not drawn: 2 use cases of other actors
+end legend
+
+@enduml

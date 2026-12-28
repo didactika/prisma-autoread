@@ -35,7 +35,7 @@ Un `skip` grande es cada vez más lento. Un cursor empieza justo después de una
 2. Lee `pagination.nextCursor` o sigue el enlace `next`.
 3. Repite hasta que `nextCursor` no aparezca.
 
-**Resultado esperado:** las filas posteriores a la `42`, con `hasNext: true` y `nextCursor` mientras llegue una página completa. Si el número de filas que quedan es múltiplo exacto del tamaño de página, la última página completa todavía da un cursor, y la petición siguiente devuelve `data` vacío con `hasNext: false`.
+**Resultado esperado:** las filas posteriores a la `42`, con `hasNext: true` y `nextCursor` mientras llegue una página completa. Si el número de filas que quedan es múltiplo exacto del tamaño de página, la última página completa todavía da un cursor, y la petición siguiente devuelve `data` vacío con `hasNext: false`. El siguiente cursor es el `id` de la última fila de la respuesta. Cuando `fields` deja fuera `id`, el endpoint lo lee igualmente para el cursor y no lo devuelve en las filas. Cuando `id` está en `security.hidden`, `cursor=<id>` es un `400`: pagina por número.
 
 > [!NOTE]
 > Un cursor es el identificador de una fila, no su posición: `cursor=1` significa «a partir de la fila con id 1». Para «las filas de la 20 a la 40» usa `page` y `limit`.

@@ -46,4 +46,4 @@ Three things differ from `GET`:
 
 `QUERY` is a safe and idempotent method with a body, defined by the IETF draft [safe method with body](https://www.ietf.org/archive/id/draft-ietf-httpbis-safe-method-w-body-02.html). On Express, JSON body parsing is added to the router when `QUERY` or `POST` is enabled.
 
-![Sequence of a QUERY request](asset:diagrams/sequence-query-method.svg)
+The [design of List records](page:technical/requirements/use-cases/listRecords) draws the sequence of a request; a `QUERY` differs only in the input adapter that reads its body.

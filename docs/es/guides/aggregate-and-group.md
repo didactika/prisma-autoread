@@ -59,4 +59,4 @@ order: 40
 { "by": ["role"], "having": { "age": { "_avg": { "gt": 30 } } } }
 ```
 
-![Secuencia de una petición de agregación](asset:diagrams/sequence-aggregate.svg)
+El [diseño de Resumir registros](page:technical/requirements/use-cases/summarizeRecords) dibuja la secuencia de estas peticiones.

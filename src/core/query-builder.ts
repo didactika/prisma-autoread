@@ -689,7 +689,7 @@ export class QueryBuilder {
             return out;
         }
 
-        const idField = model.field('id');
+        const idField = FieldMask.hides(scope.mask, 'id') ? undefined : model.field('id');
         if (!idField) {
             throw new BadRequest({
                 message: `Cursor pagination needs an 'id' field on ${model.name}; pass an explicit cursor object instead, e.g. cursor[uuid]=…`,
