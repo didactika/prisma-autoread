@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-28
+
+### Fixed
+
+- A Prisma model delegate is now accepted as `delegate` in projects that compile with
+  `strict: false`, instead of failing with TS2615 errors.
+
 ## [1.3.3] - 2026-12-28
 
 ### Fixed
