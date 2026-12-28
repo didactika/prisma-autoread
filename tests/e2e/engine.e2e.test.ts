@@ -127,3 +127,36 @@ describe('[E2E] createAutoRead – legacy GET dialect', () => {
         expect(res.body.data[0].firstName).toBe('Alice');
     });
 });
+
+describe('[E2E] createAutoRead – malformed input', () => {
+    it.each([
+        ['/users', { select: {} }],
+        ['/users', { cursor: {} }],
+        ['/users', { skip: -1 }],
+        ['/users/group-by', { by: [] }],
+    ])('answers 400 before reaching Prisma on %s: %j', async (path, body) => {
+        await request(buildApp()).post(path).send(body).expect(400);
+    });
+});
+
+describe('[E2E] createAutoRead – queries Prisma refuses', () => {
+    it.each([
+        '/users?filter%5Bage%5D=abc',
+        '/users?filter%5Bemail%5D%5Bcontains%5D=a&filter%5Bemail%5D%5Bmode%5D=zzz',
+        '/users/aggregate?sum=firstName',
+        '/users/group-by?by=age&sort=id',
+        '/users?cursor%5Ba_b%5D%5Ba%5D=1',
+    ])('answers a generic 400 to %s', async url => {
+        const res = await request(buildApp()).get(url);
+
+        expect(res.status).toBe(400);
+        expect(res.body.error).toBe('Invalid query: a value or operation does not fit the data');
+    });
+
+    it('pages a group-by without an explicit sort', async () => {
+        const res = await request(buildApp()).get('/users/group-by?by=age&limit=2');
+
+        expect(res.status).toBe(200);
+        expect(res.body.data.map((row: { age: number }) => row.age)).toEqual([25, 30]);
+    });
+});

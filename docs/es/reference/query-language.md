@@ -128,7 +128,7 @@ include=posts[comments]      → include, nested
 distinct=email               → distinct
 ```
 
-`fields` no admite relaciones. Prisma no permite `select` junto con `include`, así que cuando se dan los dos gana `fields`. No se admite `include=*`. Una relación a muchos incluida trae todas sus filas. `total` cuenta las filas que cumplen el filtro, sin `distinct`.
+Un `fields` vacío no selecciona nada en particular, como si no estuviera. `fields` no admite relaciones. Prisma no permite `select` junto con `include`, así que cuando se dan los dos gana `fields`. No se admite `include=*`. Una relación a muchos incluida trae todas sus filas. `total` cuenta las filas que cumplen el filtro, sin `distinct`.
 
 ## Búsqueda
 
@@ -146,7 +146,7 @@ Un `OR` de `contains` sobre los campos de `searchable`, combinado con el filtro 
 | `limit` | Tamaño de página. 10 por defecto, con máximo `maxLimit` (100 por defecto). Un valor negativo es un `400` |
 | `cursor` | Identificador de la fila a partir de la cual empezar. `cursor[uuid]=…` usa otra columna única |
 
-Un valor que no es un número se ignora. Consulta [Pagina los resultados](page:guides/paginate-results).
+Un valor que no es un número entero es un `400`, y uno vacío se ignora. Consulta [Pagina los resultados](page:guides/paginate-results).
 
 ## Límites
 

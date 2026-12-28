@@ -6,12 +6,45 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-28
+
+### Security
+
+- `group-by` and `distinct` over a JSON column with hidden keys are now rejected with a
+  `400`, because they compared the whole value.
+- A `where`, `search`, `having` or `count` of the wrong type is now rejected with a
+  `400` in every syntax, instead of being dropped and answering with unfiltered data.
+
 ### Changed
 
+- `express` is now an optional peer dependency. It is loaded only by the Express
+  binding, so Fastify and Hono applications do not need to install it, nor
+  `@types/express` to compile.
+- A JSON body now applies input it used to ignore or misread: whole-number text in
+  `page`, `limit`, `skip` and `take`, sort directions in any case, Prisma's
+  `{ sort, nulls }`, and every field of an `orderBy` object.
+- A paged `group-by` without a sort is ordered by its `by` fields.
+- Input with no clear meaning, which used to be ignored, is now rejected with a `400`:
+  an unknown sort direction, a non-numeric `page` or `limit`, and an `orderBy`,
+  `select`, `include`, `skip` or `take` of the wrong type.
 - Reorganize the documentation in `docs/` by language (English and Spanish) and section,
   and correct statements that did not match the code: the syntax the default
   configuration reads, list and JSON path filters, the differences of Prisma 5 and 7,
   the `QUERY` method on Fastify and NestJS, and what the security options cover.
+
+### Fixed
+
+- Malformed input now answers `400` instead of `500`: a negative or non-integer
+  `skip`, `take` or `page`, empty sort entries, an empty `select` or cursor object,
+  non-text field names in `distinct`, `by` and aggregations, `group-by` without `by`,
+  cursor values of the wrong type, `null` in `AND` or `OR`, and repeated or nested
+  `sort` and `order` parameters in the 0.x syntax.
+- A query that Prisma itself rejects answers a `400` with a generic message instead
+  of a `500`.
+- An empty `fields` or `$select` selects nothing in particular.
+- The 0.x middlewares mounted directly apply the same checks.
+- Pagination links from Fastify and Hono include the mount prefix when
+  `basePathPrefix` is not set.
 
 ## [1.3.1] - 2026-12-27
 

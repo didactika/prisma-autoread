@@ -41,7 +41,7 @@ order: 40
    → { "data": [ { "_count": 1, "role": "admin" }, { "_count": 4, "role": "user" } ] }
    ```
 
-5. Envía `limit` en un group-by y ordena por uno de los campos agrupados, que Prisma lo exige. `limit` y `take` se recortan a `defaults.maxLimit`.
+5. Pagina un group-by con `limit`. Sin orden, los grupos se ordenan por los campos de `by`; si ordenas, ha de ser por esos campos. `limit` y `take` se recortan a `defaults.maxLimit`.
 
    ```text
    GET /users/group-by?by=role&sort=role&limit=10
@@ -50,7 +50,7 @@ order: 40
 ## Resultado esperado
 
 - `aggregate` sin ninguna agregación responde `{ "_count": n }`.
-- `group-by` incluye siempre `_count` y no aplica orden ni tamaño de página por defecto.
+- `group-by` incluye siempre `_count` y no aplica tamaño de página por defecto. Solo ordena por los campos de `by` cuando se pagina sin orden.
 - Estas rutas ignoran el formato de salida.
 
 `having` usa la forma de Prisma: un campo, o una agregación de un campo, con su operador, combinados con `AND`, `OR` y `NOT`. Sus campos siguen la [política de acceso](page:concepts/security#la-política-de-acceso) igual que los de un filtro, y `_count`, `_avg` y `_sum` reciben números.

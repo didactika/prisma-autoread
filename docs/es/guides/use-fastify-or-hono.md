@@ -6,10 +6,9 @@ order: 80
 
 **Objetivo:** el mismo endpoint fuera de Express.
 
-**Requisitos previos:** un endpoint declarado. `express` debe seguir instalado: el paquete lo carga al importarse.
+**Requisitos previos:** un endpoint declarado. No hace falta `express`.
 
-> [!IMPORTANT]
-> Los enlaces de paginación de Fastify y Hono no incluyen el prefijo bajo el que montas las rutas. Pon en `basePathPrefix` la ruta completa de montaje, `/users` en estos ejemplos.
+Los enlaces de paginación de Fastify y Hono toman de la ruta de la petición el prefijo de montaje, `/users` en estos ejemplos. Pon en `basePathPrefix` la ruta pública completa cuando sea distinta, por ejemplo detrás de un proxy que elimina parte de ella.
 
 ## Fastify
 
@@ -31,7 +30,6 @@ order: 80
            model: 'User',
            delegate: prisma.user,
            legacy: false,
-           basePathPrefix: '/users',
        }).applyToFastify(scope);
    }, { prefix: '/users' });
 
@@ -48,7 +46,7 @@ order: 80
    import { Hono } from 'hono';
 
    const users = new Hono();
-   createAutoRead({ model: 'User', delegate: prisma.user, legacy: false, basePathPrefix: '/users' }).applyToHono(users);
+   createAutoRead({ model: 'User', delegate: prisma.user, legacy: false }).applyToHono(users);
 
    const app = new Hono();
    app.route('/users', users);

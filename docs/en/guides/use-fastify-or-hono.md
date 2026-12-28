@@ -6,10 +6,9 @@ order: 80
 
 **Goal:** the same endpoint outside Express.
 
-**Prerequisites:** a declared endpoint. `express` must still be installed: the package loads it on import.
+**Prerequisites:** a declared endpoint. `express` is not needed.
 
-> [!IMPORTANT]
-> The pagination links of Fastify and Hono do not include the prefix under which you mount the routes. Set `basePathPrefix` to the full mount path, `/users` in these examples.
+The pagination links of Fastify and Hono take the mount prefix, `/users` in these examples, from the request path. Set `basePathPrefix` to the full public path when it differs, for example behind a proxy that removes part of it.
 
 ## Fastify
 
@@ -31,7 +30,6 @@ order: 80
            model: 'User',
            delegate: prisma.user,
            legacy: false,
-           basePathPrefix: '/users',
        }).applyToFastify(scope);
    }, { prefix: '/users' });
 
@@ -48,7 +46,7 @@ order: 80
    import { Hono } from 'hono';
 
    const users = new Hono();
-   createAutoRead({ model: 'User', delegate: prisma.user, legacy: false, basePathPrefix: '/users' }).applyToHono(users);
+   createAutoRead({ model: 'User', delegate: prisma.user, legacy: false }).applyToHono(users);
 
    const app = new Hono();
    app.route('/users', users);

@@ -1,5 +1,6 @@
 import { EndpointController } from './endpoint-controller';
 import { QueryStringParser } from './query-string-parser';
+import { PathNormalizer } from './path-normalizer';
 import type { HonoLike } from '../types/http';
 import type { ResolvedOptions } from '../types/options';
 
@@ -22,7 +23,9 @@ export class HonoBinding {
                     query: QueryStringParser.fromUrl(c.req.url),
                     body: await HonoBinding.body(c),
                     path: route.path,
-                    baseUrl: `${url.origin}${this.options.basePathPrefix ?? ''}`,
+                    baseUrl: url.origin + (
+                        this.options.basePathPrefix ?? PathNormalizer.mountPath(url.pathname, route.path)
+                    ),
                     headers: HonoBinding.headers(c),
                 });
 

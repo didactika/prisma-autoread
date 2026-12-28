@@ -1,5 +1,6 @@
 import { EndpointController } from './endpoint-controller';
 import { QueryStringParser } from './query-string-parser';
+import { PathNormalizer } from './path-normalizer';
 import type { FastifyLike } from '../types/http';
 import type { ResolvedOptions } from '../types/options';
 
@@ -27,7 +28,7 @@ export class FastifyBinding {
                         query: QueryStringParser.fromUrl(request.url),
                         body: request.body,
                         path: route.path,
-                        baseUrl: FastifyBinding.baseUrl(request, this.options.basePathPrefix),
+                        baseUrl: FastifyBinding.baseUrl(request, route.path, this.options.basePathPrefix),
                         headers: request.headers ?? {},
                     });
 
@@ -40,9 +41,10 @@ export class FastifyBinding {
         return fastify;
     }
 
-    private static baseUrl(request: any, prefix?: string): string {
+    private static baseUrl(request: any, routePath: string, prefix?: string): string {
         const protocol = request.protocol ?? 'http';
         const host = request.headers?.host ?? 'localhost';
-        return `${protocol}://${host}${prefix ?? ''}`;
+        const mount = prefix ?? PathNormalizer.mountPath(String(request.url).split('?')[0], routePath);
+        return `${protocol}://${host}${mount}`;
     }
 }

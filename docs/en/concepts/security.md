@@ -9,7 +9,7 @@ The library builds database queries from what a client sends. It does not authen
 ## Always
 
 - **Schema check:** field and relation names are looked up in the Prisma schema, ignoring case. An unknown name is a `400`.
-- **Types:** values are converted to the type of the column. A value that cannot be converted is passed to Prisma, which rejects it with an error that has no status (a `500` in a typical error handler).
+- **Types:** values are converted to the type of the column. A value that cannot be converted is passed to Prisma, and its rejection is answered with a `400` that says nothing about the model.
 - **Read only:** no generated route writes data.
 - **Query strings:** at most 1000 parameters and 10 levels of brackets are read, and `__proto__`, `constructor` and `prototype` are dropped.
 
@@ -27,7 +27,7 @@ Without the `security` option, every field and relation of the model can be aske
 
 `fields` and `relations` are lists of names that apply at every level: a filter through a relation needs the field of the related model in `fields` too. Dotted names are not supported there. `hidden` does accept dotted paths.
 
-Hidden keys can sit inside a value. A JSON column with a hidden key, such as `metadata.secret`, is filtered only along a `path` to a readable value and cannot be used in `having`. A MongoDB composite document can be compared as a whole (`equals`) only when everything inside it is readable.
+Hidden keys can sit inside a value. A JSON column with a hidden key, such as `metadata.secret`, is filtered only along a `path` to a readable value and cannot be used in `having`, `distinct` or `by`, which would compare the whole value. A MongoDB composite document can be compared as a whole (`equals`) only when everything inside it is readable.
 
 When `fields`, `relations` or `hidden` restrict the endpoint, a cursor object takes only readable fields with plain values.
 

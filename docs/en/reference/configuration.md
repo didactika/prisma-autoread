@@ -24,7 +24,7 @@ order: 20
 | `jsonPathSyntax` | from the provider | `'array'` or `'string'` |
 | `cache` | off | `true` (500 plans) or `{ max }` |
 | `onQuery` | | Telemetry callback |
-| `basePathPrefix` | `''` | Text inserted into generated links, between the host and the path |
+| `basePathPrefix` | none | Prefix of the generated links. Express inserts it before the mount path. NestJS adds it unless the mount path already starts with it. Fastify and Hono use it as the whole mount path, which they otherwise take from the request path |
 
 Without `model`, or without both `delegate` and `findByFilter`, `createAutoRead` throws.
 

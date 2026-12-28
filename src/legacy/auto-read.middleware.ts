@@ -3,6 +3,7 @@ import { BadRequest } from 'http-response-client';
 import { Prisma } from '@prisma/client';
 import PaginationMiddleware from './pagination.middleware';
 import CompositeWhereNormalizer from './utils/composite-where.util';
+import { InputGuard } from '../core/input-guard';
 import { AutoReadConfig, PaginationData, RequestFilterable, JsonFilter, FilterGroup } from '../types';
 
 /**
@@ -511,7 +512,7 @@ export default class AutoReadMiddleware {
                 );
                 res.status(200).json(response);
             } catch (err) {
-                next(err);
+                next(InputGuard.readFailure(err));
             }
         };
     }
@@ -550,7 +551,7 @@ export default class AutoReadMiddleware {
             return undefined;
         }
 
-        return { [normalizedSort]: pagination.order };
+        return InputGuard.sortTree({ [normalizedSort]: pagination.order }) as Record<string, 'asc' | 'desc'>;
     }
 
     // ── Circular reference cleanup ─────────────────────────────────────────────

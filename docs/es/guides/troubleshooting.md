@@ -84,4 +84,4 @@ Fastify no conoce el método. Consulta [Usa Fastify o Hono](page:guides/use-fast
 
 ## `Cannot find module 'express'`
 
-El paquete carga Express al importarse. Instálalo, también en aplicaciones con Fastify u Hono.
+El enlace con Express carga `express` para leer el cuerpo de las peticiones `QUERY` y `POST`. Instálalo en las aplicaciones Express.

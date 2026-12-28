@@ -1,4 +1,6 @@
 import { QueryBuilder } from '../core/query-builder';
+import { InputGuard } from '../core/input-guard';
+import { BadRequest } from '../errors';
 import type { InputAdapter, AdapterContext } from '../types/adapters';
 import type { RequestInput, RawSpec, QuerySpec } from '../types/query';
 
@@ -27,35 +29,43 @@ export class JsonBodyAdapter implements InputAdapter {
         const body = input.body ?? {};
         const raw: RawSpec = {};
 
-        if (body.where && typeof body.where === 'object') raw.where = body.where;
+        if (Array.isArray(body) && body.length > 0) {
+            throw new BadRequest({ message: 'The query body must be an object' });
+        }
 
-        if (Array.isArray(body.orderBy)) raw.orderBy = body.orderBy;
-        else if (body.orderBy && typeof body.orderBy === 'object') raw.orderBy = [body.orderBy];
+        raw.where = body.where ?? undefined;
 
-        if (body.select && typeof body.select === 'object') raw.select = body.select;
-        if (body.include && typeof body.include === 'object') raw.include = body.include;
+        const orderBy = body.orderBy ?? undefined;
+        if (orderBy !== undefined) raw.orderBy = Array.isArray(orderBy) ? orderBy : [orderBy];
 
-        if (typeof body.page === 'number') raw.page = body.page;
-        if (typeof body.limit === 'number') raw.limit = body.limit;
-        if (typeof body.skip === 'number') raw.skip = body.skip;
-        if (typeof body.take === 'number') raw.take = body.take;
-        if (typeof body.search === 'string') raw.search = body.search;
+        raw.select = body.select ?? undefined;
+        raw.include = body.include ?? undefined;
+        raw.page = JsonBodyAdapter.number(body.page);
+        raw.limit = JsonBodyAdapter.number(body.limit);
+        raw.skip = JsonBodyAdapter.number(body.skip);
+        raw.take = JsonBodyAdapter.number(body.take);
+        raw.search = body.search ?? undefined;
 
         if (body.distinct) raw.distinct = body.distinct;
         if (body.cursor !== undefined) raw.cursor = body.cursor;
         if (body.by) raw.by = body.by;
-        if (body.having && typeof body.having === 'object') raw.having = body.having;
+        raw.having = body.having ?? undefined;
 
         // Aggregations: friendly (`sum: ['age']`) or Prisma-native (`_sum: { age: true }`).
         raw.sum = JsonBodyAdapter.aggregationList(body.sum, body._sum);
         raw.avg = JsonBodyAdapter.aggregationList(body.avg, body._avg);
         raw.min = JsonBodyAdapter.aggregationList(body.min, body._min);
         raw.max = JsonBodyAdapter.aggregationList(body.max, body._max);
-        if (body.count !== undefined) raw.count = body.count;
-        else if (body._count === true) raw.count = true;
-        else if (body._count && typeof body._count === 'object') raw.count = Object.keys(body._count);
+        const count = body.count ?? body._count ?? undefined;
+        raw.count = body.count == null && InputGuard.isPlainObject(count) ? Object.keys(count) : count;
 
         return QueryBuilder.build(raw, ctx.model as any, ctx.build);
+    }
+
+    /** Whole-number text means its number; the builder judges everything else. */
+    private static number(value: any): any {
+        if (value === null) return undefined;
+        return typeof value === 'string' && /^\s*[+-]?\d+\s*$/.test(value) ? Number(value) : value;
     }
 
     private static aggregationList(friendly: any, native: any): string[] | undefined {

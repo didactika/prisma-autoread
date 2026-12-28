@@ -1,8 +1,7 @@
-import express from 'express';
 import { EndpointController } from './endpoint-controller';
 import { QueryStringParser } from './query-string-parser';
 import { obtainUrl } from '../utils/url.utils';
-import type { ExpressRouterLike } from '../types/http';
+import type { ExpressRouterLike, RequestMiddleware } from '../types/http';
 import type { ResolvedOptions } from '../types/options';
 
 const BODY_METHODS = new Set(['QUERY', 'POST']);
@@ -19,7 +18,7 @@ export class ExpressBinding {
         const controller = new EndpointController(this.options);
 
         if (this.options.methods.some(method => BODY_METHODS.has(method))) {
-            router.use(express.json());
+            router.use(ExpressBinding.jsonParser());
         }
 
         for (const route of this.options.routes) {
@@ -50,5 +49,14 @@ export class ExpressBinding {
         }
 
         return router;
+    }
+
+    /** `express.json()`, importing Express on the first request. */
+    private static jsonParser(): RequestMiddleware {
+        let parser: Promise<RequestMiddleware> | undefined;
+        return (request, response, next) => {
+            parser ??= import('express').then(module => module.default.json() as unknown as RequestMiddleware);
+            parser.then(parse => parse(request, response, next)).catch(next);
+        };
     }
 }

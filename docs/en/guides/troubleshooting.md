@@ -84,4 +84,4 @@ Fastify does not know the method. See [Use Fastify or Hono](page:guides/use-fast
 
 ## `Cannot find module 'express'`
 
-The package loads Express on import. Install it, also in Fastify and Hono applications.
+The Express binding loads `express` to read the body of `QUERY` and `POST` requests. Install it in Express applications.

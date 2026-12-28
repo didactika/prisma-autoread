@@ -4,6 +4,12 @@
 
 export type SortDir = 'asc' | 'desc';
 
+/** Prisma's long form of a sort direction, for nullable columns. */
+export interface SortOption {
+    sort: SortDir;
+    nulls?: 'first' | 'last';
+}
+
 /** How Prisma expects a JSON `path` to be expressed, per datasource. */
 export type JsonPathSyntax = 'array' | 'string';
 
@@ -19,6 +25,7 @@ export interface AggregationSpec {
 /** Prisma-ready query, produced by adapters and run by the executor. */
 export interface QuerySpec extends AggregationSpec {
     where?: Record<string, any>;
+    /** A JSON body may also put Prisma's `{ sort, nulls }` in place of a direction. */
     orderBy?: Array<Record<string, SortDir>>;
     select?: Record<string, any>;
     include?: Record<string, any>;

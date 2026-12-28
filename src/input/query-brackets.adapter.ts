@@ -26,9 +26,7 @@ export class QueryBracketsAdapter implements InputAdapter {
         const raw: RawSpec = new QueryControlsParser(ctx.keywords).parse(query);
 
         const filter = query[ctx.keywords.filter];
-        if (filter && typeof filter === 'object' && !Array.isArray(filter)) {
-            raw.where = filter as Record<string, any>;
-        }
+        if (filter !== undefined && filter !== '') raw.where = filter as Record<string, any>;
 
         return QueryBuilder.build(raw, ctx.model as any, ctx.build);
     }

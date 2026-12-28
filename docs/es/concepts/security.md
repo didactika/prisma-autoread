@@ -9,7 +9,7 @@ La librería construye consultas a la base de datos con lo que envía un cliente
 ## Siempre
 
 - **Comprobación contra el esquema:** los nombres de campos y relaciones se buscan en el esquema de Prisma, sin distinguir mayúsculas. Un nombre desconocido es un `400`.
-- **Tipos:** los valores se convierten al tipo de la columna. Un valor que no se puede convertir se pasa a Prisma, que lo rechaza con un error sin estado (un `500` en un manejador de errores habitual).
+- **Tipos:** los valores se convierten al tipo de la columna. Un valor que no se puede convertir se pasa a Prisma, y su rechazo se responde con un `400` que no dice nada del modelo.
 - **Solo lectura:** ninguna ruta generada escribe datos.
 - **Cadenas de consulta:** se leen como máximo 1000 parámetros y 10 niveles de corchetes, y se descartan `__proto__`, `constructor` y `prototype`.
 
@@ -27,7 +27,7 @@ Sin la opción `security`, se puede pedir cualquier campo y relación del modelo
 
 `fields` y `relations` son listas de nombres que se aplican en todos los niveles: un filtro a través de una relación necesita que el campo del modelo relacionado esté también en `fields`. Ahí no se admiten nombres con puntos. `hidden` sí acepta rutas con puntos.
 
-Las claves ocultas pueden estar dentro de un valor. Una columna JSON con una clave oculta, como `metadata.secret`, solo se filtra a través de un `path` que lleve a un valor legible y no se puede usar en `having`. Un documento compuesto de MongoDB solo se puede comparar entero (`equals`) cuando todo lo que contiene es legible.
+Las claves ocultas pueden estar dentro de un valor. Una columna JSON con una clave oculta, como `metadata.secret`, solo se filtra a través de un `path` que lleve a un valor legible y no se puede usar en `having`, `distinct` ni `by`, que compararían el valor completo. Un documento compuesto de MongoDB solo se puede comparar entero (`equals`) cuando todo lo que contiene es legible.
 
 Cuando `fields`, `relations` o `hidden` restringen el endpoint, un cursor en forma de objeto admite solo campos legibles con valores simples.
 

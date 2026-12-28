@@ -1,6 +1,6 @@
 {
   "name": "@didactika/prisma-autoread",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Auto-generate Prisma read/search APIs for Express, NestJS, Fastify and Hono — GET/QUERY/POST, filtering, RSQL/OData, aggregations, cursor pagination, OpenAPI, HAL, JSON:API and CSV.",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
@@ -21,7 +21,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && node scripts/optional-express-types.mjs",
     "test": "jest",
     "test:unit": "jest --testPathPattern=tests/unit",
     "test:integration": "jest --testPathPattern=tests/integration",
@@ -78,6 +78,9 @@
     "rxjs": "^7.1.0"
   },
   "peerDependenciesMeta": {
+    "express": {
+      "optional": true
+    },
     "@nestjs/common": {
       "optional": true
     },

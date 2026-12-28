@@ -128,7 +128,7 @@ include=posts[comments]      → include, nested
 distinct=email               → distinct
 ```
 
-`fields` takes no relations. Prisma does not allow `select` with `include`, so when both are given `fields` wins. `include=*` is not supported. An included to-many relation brings all its rows. `total` counts the rows that match the filter, without `distinct`.
+An empty `fields` selects nothing in particular, as if absent. `fields` takes no relations. Prisma does not allow `select` with `include`, so when both are given `fields` wins. `include=*` is not supported. An included to-many relation brings all its rows. `total` counts the rows that match the filter, without `distinct`.
 
 ## Search
 
@@ -146,7 +146,7 @@ An `OR` of `contains` over the `searchable` fields, combined with the filter by 
 | `limit` | Page size. Defaults to 10 and is capped at `maxLimit` (100 by default). A negative value is a `400` |
 | `cursor` | Identifier of the row to start after. `cursor[uuid]=…` uses another unique column |
 
-A value that is not a number is ignored. See [Paginate results](page:guides/paginate-results).
+A value that is not a whole number is a `400`, and an empty one is ignored. See [Paginate results](page:guides/paginate-results).
 
 ## Limits
 

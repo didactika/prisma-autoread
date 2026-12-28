@@ -124,7 +124,7 @@ Supported versions and their current automated verification are listed below
 | Package | Range |
 |---|---|
 | `@prisma/client` | `>= 5.0.0` |
-| `express` | `>= 4.0.0` |
+| `express` | `>= 4.0.0` (optional; Express binding only) |
 | `@nestjs/common`, `@nestjs/core` | `10` · `11` · `12` (optional; Nest binding only) |
 | `@nestjs/swagger` | matching Nest version (optional; detected automatically) |
 
@@ -137,7 +137,7 @@ relation metadata from `Prisma.dmmf` at runtime.
 
 ```bash
 npm install @didactika/prisma-autoread
-npm install @prisma/client express   # peer dependencies
+npm install @prisma/client express   # peer dependencies; express only for Express apps
 ```
 
 ---

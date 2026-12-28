@@ -68,10 +68,10 @@ A request is read as OData only if it has `$filter`, `$orderby` or `$select`. `$
 | Key | Notes |
 |---|---|
 | `where` | Operators as in the [query language](page:reference/query-language). `AND` and `OR` are lists, `NOT` is one object. `{ "is": null }` on a relation is not supported |
-| `orderBy` | A list of one-field objects, or one object |
+| `orderBy` | A list of objects, or one object; several fields in one object apply in order. A field takes `asc` or `desc`, in any case, or `{ "sort": "asc", "nulls": "last" }` (`first` or `last`, for nullable columns) |
 | `select` | Scalar fields set to `true` |
 | `include` | `{ "posts": { "comments": true } }`, without a nested `include` key |
-| `page`, `limit`, `skip`, `take` | Numbers. `limit` and `take` are capped at `maxLimit`; a negative `take` pages backwards, a negative `limit` is a `400` |
+| `page`, `limit`, `skip`, `take` | Whole numbers, or text holding one. `limit` and `take` are capped at `maxLimit`; a negative `take` pages backwards, a negative `limit` is a `400` |
 | `search`, `distinct`, `cursor` | As in the URL |
 | `by`, `having` | [Group-by](page:guides/aggregate-and-group) |
 | `sum`, `avg`, `min`, `max`, `count` | Also `_sum`, `_avg`, `_min`, `_max`, `_count` |

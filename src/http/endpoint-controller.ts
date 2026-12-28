@@ -1,4 +1,5 @@
 import { Executor } from '../core/executor';
+import { InputGuard } from '../core/input-guard';
 import { DmmfRegistry } from '../core/dmmf/registry';
 import { RouteRegistry } from '../routes/route-registry';
 import { NotImplementedError } from '../errors';
@@ -47,7 +48,8 @@ export class EndpointController {
         const take = spec.take ?? this.options.defaults.limit;
         const page = take > 0 ? Math.floor((spec.skip ?? 0) / take) + 1 : 1;
 
-        const result = await this.routes.get(route.name).execute(spec, {
+        const operation = this.routes.get(route.name);
+        const result = await operation.execute(spec, {
             executor: this.executor,
             output: this.options.output,
             outputFormat: format,
@@ -59,6 +61,8 @@ export class EndpointController {
             baseUrl: request.baseUrl + request.path,
             query: input.query,
             hidden: this.options.security.hidden,
+        }).catch((error: unknown) => {
+            throw InputGuard.readFailure(error);
         });
 
         this.options.onQuery?.({

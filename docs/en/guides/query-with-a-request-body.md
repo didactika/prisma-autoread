@@ -39,7 +39,8 @@ A `200` with the same shape as the `GET` answer. The keys of the body are listed
 
 Three things differ from `GET`:
 
-- `page`, `limit`, `skip` and `take` must be JSON numbers. A string is ignored.
+- `page`, `limit`, `skip` and `take` are whole numbers; `"5"` is read as `5`.
+- A `where`, `search`, `having` or `count` of the wrong type is a `400`, so that a filter is never silently dropped.
 - The `_links` of the answer do not carry the body: send it again with the `page` or `cursor` of the link.
 - Without a JSON body, Express 5 and Hono answer `501`; Express 4 answers with the unfiltered list.
 

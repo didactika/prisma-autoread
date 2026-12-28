@@ -24,6 +24,9 @@ export interface HttpResponsePayload {
 
 // ── Structural framework contracts (no framework is imported at runtime) ───────
 
+/** An Express-style middleware. */
+export type RequestMiddleware = (request: unknown, response: unknown, next: (err?: unknown) => void) => void;
+
 /** Minimal Express router surface used by the binding. */
 export interface ExpressRouterLike {
     use(...handlers: any[]): unknown;

@@ -40,6 +40,8 @@ export default class FilterMiddleware {
                     modelInfo = await FilterValidator.getModelInfo(entityName);
                 }
 
+                FilterMiddleware.assertReadable(req.query);
+
                 const parsedFilter = FilterMiddleware.parseQueryParams(req.query, modelInfo);
                 req.custom ??= {};
                 req.custom.filter = parsedFilter.filters;
@@ -355,6 +357,22 @@ export default class FilterMiddleware {
     }
 
     // ── Private helpers ────────────────────────────────────────────────────────
+
+    /** `search`, `or` and `and` of the wrong shape would be dropped, widening the result. */
+    private static assertReadable(query: Record<string, unknown>): void {
+        const { search } = query;
+        if (search !== undefined && typeof search !== 'string') {
+            throw new BadRequest({ message: `'search' must be text` });
+        }
+        for (const keyword of ['or', 'and']) {
+            const value = query[keyword];
+            if (value !== undefined && value !== '' && (value === null || typeof value !== 'object')) {
+                throw new BadRequest({
+                    message: `'${keyword}' expects nested conditions, e.g. ${keyword}[group][field]=value`,
+                });
+            }
+        }
+    }
 
     private static mergeIncludes(target: any, source: any): void {
         for (const [key, value] of Object.entries(source)) {

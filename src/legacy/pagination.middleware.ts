@@ -1,6 +1,7 @@
 import { NextFunction, Response } from 'express';
 import halson from 'halson';
 import { BadRequest } from 'http-response-client';
+import { InputGuard } from '../core/input-guard';
 import { obtainUrl } from '../utils/url.utils';
 import { RequestFilterable } from '../types';
 
@@ -15,18 +16,32 @@ export default class PaginationMiddleware {
      * @param defaultLimit - Page size when `?limit=` is not provided (default: 10)
      * @param maxLimit - Maximum accepted page size (default: 100)
      *
-     * A negative `?limit=` is passed to `next` as a `400`.
+     * A `?page=` or `?limit=` that is not a whole number, a negative `?limit=` and
+     * a repeated or nested `?sort=` are passed to `next` as a `400`.
      */
     public static processPagination(defaultLimit: number = 10, maxLimit: number = 100) {
         return (req: RequestFilterable, _res: Response, next: NextFunction) => {
-            if (parseInt(req.query.limit as string) < 0) {
-                return next(new BadRequest({ message: `'limit' must not be negative` }));
+            let requestedPage: number | undefined;
+            let requestedLimit: number | undefined;
+            try {
+                requestedPage = InputGuard.queryInteger('page', req.query.page);
+                requestedLimit = InputGuard.queryInteger('limit', req.query.limit);
+                if (requestedLimit !== undefined && requestedLimit < 0) {
+                    throw new BadRequest({ message: `'limit' must not be negative` });
+                }
+                if (req.query.sort !== undefined && typeof req.query.sort !== 'string') {
+                    throw new BadRequest({ message: `'sort' must be a single field name` });
+                }
+            } catch (err) {
+                return next(err);
             }
-            const page = Math.max(1, parseInt(req.query.page as string) || 1);
-            const limit = Math.min(
-                maxLimit,
-                Math.max(1, parseInt(req.query.limit as string) || defaultLimit)
-            );
+            const page = Math.max(1, requestedPage ?? 1);
+            const limit = Math.min(maxLimit, Math.max(1, requestedLimit || defaultLimit));
+            try {
+                InputGuard.offset((page - 1) * limit);
+            } catch (err) {
+                return next(err);
+            }
             const sort = (req.query.sort as string) || 'id';
             const order = (req.query.order as 'asc' | 'desc') || 'asc';
 
