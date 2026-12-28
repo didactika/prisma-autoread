@@ -1,0 +1,5 @@
+requirement,use_case,name,analysis,design,code,test
+RF-001,UC-001,declareEndpoint,requirements/use-cases/declareEndpoint/README.md,requirements/use-cases/declareEndpoint/README.md,src/auto-read.ts,TC-001
+RF-002,UC-002,listRecords,requirements/use-cases/listRecords/README.md,requirements/use-cases/listRecords/README.md,src/http/endpoint-controller.ts,TC-004
+RF-003,UC-003,summarizeRecords,requirements/use-cases/summarizeRecords/README.md,requirements/use-cases/summarizeRecords/README.md,src/routes/count.route.ts,TC-008
+RF-004,UC-004,extendEndpoint,requirements/use-cases/extendEndpoint/README.md,requirements/use-cases/extendEndpoint/README.md,src/output/output-registry.ts,TC-010

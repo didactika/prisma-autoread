@@ -1,0 +1,52 @@
+@startuml
+!theme plain
+hide empty members
+hide circle
+skinparam linetype polyline
+skinparam nodesep 60
+skinparam ranksep 60
+top to bottom direction
+
+package "Level 1 - Declaration" <<level1>> {
+  class Endpoint {
+    model
+    methods
+  }
+}
+
+package "Level 2 - Parts" <<level2>> {
+  class AccessPolicy {
+    fields
+    relations
+    hidden
+    maxDepth
+  }
+  class Route {
+    name
+    path
+  }
+  class InputAdapter {
+    name
+  }
+  class OutputAdapter {
+    name
+    contentType
+  }
+}
+
+package "Level 3 - Request" <<level3>> {
+  class QueryPlan {
+    where
+    orderBy
+    take
+  }
+}
+
+Endpoint "1" *-down- "1" AccessPolicy : limits
+Endpoint "1" *-down- "0..*" Route : serves
+Endpoint "1" *-down- "0..*" InputAdapter : reads with
+Endpoint "1" *-down- "1..*" OutputAdapter : answers with
+InputAdapter "1" -down- "0..*" QueryPlan : builds
+Route "1" -down- "0..*" QueryPlan : runs
+
+@enduml

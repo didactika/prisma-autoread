@@ -1,0 +1,26 @@
+@startuml
+' generated (index); edit the use-case cards, not this file
+!theme plain
+skinparam linetype polyline
+left to right direction
+
+actor "Cliente de la API" as A_ApiClient
+actor "Desarrollador" as A_Developer
+
+rectangle "prisma-autoread" {
+  package "Declaración" {
+    usecase "Declarar un endpoint" as UC_declareEndpoint
+    usecase "Ampliar un endpoint" as UC_extendEndpoint
+  }
+  package "Lectura" {
+    usecase "Listar registros" as UC_listRecords
+    usecase "Resumir registros" as UC_summarizeRecords
+  }
+}
+
+A_Developer --> UC_declareEndpoint
+A_ApiClient --> UC_listRecords
+A_ApiClient --> UC_summarizeRecords
+A_Developer --> UC_extendEndpoint
+
+@enduml

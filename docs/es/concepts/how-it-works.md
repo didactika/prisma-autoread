@@ -6,7 +6,7 @@ order: 10
 
 Una declaración con `createAutoRead` construye un endpoint: el modelo, el origen de datos, las rutas, los métodos admitidos y la política de acceso. Al enlazarlo a un framework se registra un manejador por ruta. Los manejadores solo traducen peticiones y respuestas; un único proceso hace el resto, así que todos los frameworks se comportan igual.
 
-![Contenedores: enlaces, controlador, adaptadores de entrada, constructor de consultas, rutas, ejecutor y adaptadores de salida, con Prisma y la base](asset:diagrams/containers.svg)
+La [documentación técnica](page:technical) dibuja los paquetes y sus dependencias.
 
 ## El recorrido de una petición
 
@@ -19,13 +19,13 @@ Una declaración con `createAutoRead` construye un endpoint: el modelo, el orige
 
 El transporte (método HTTP) y la sintaxis de la consulta son independientes: todas las sintaxis producen el mismo plan y todos los formatos de salida leen el mismo resultado.
 
-![Secuencia de una petición de listado que no está en la caché](asset:diagrams/sequence-list.svg)
+El [diseño de Listar registros](page:technical/requirements/use-cases/listRecords) dibuja la secuencia de una petición de listado.
 
 Con `legacy: true`, el paso 3 ejecuta el middleware de las versiones 0.x, captura los argumentos de Prisma que construye y los comprueba contra la política de acceso.
 
 ## Cómo puede terminar una petición
 
-![Estados de una petición dentro del proceso, con todas las formas de rechazarla](asset:diagrams/state.svg)
+La [especificación de Listar registros](page:technical/requirements/use-cases/listRecords) dibuja las formas en que se puede rechazar un listado.
 
 Una petición se responde con `200`, Express la pasa al siguiente manejador si el endpoint no admite su método, o termina en un error: consulta [Errores](page:reference/errors). En las sintaxis modernas nada llega a la base de datos antes de las comprobaciones del paso 4.
 

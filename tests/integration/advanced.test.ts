@@ -76,3 +76,62 @@ describe('[Integration] query-plan cache + telemetry', () => {
         expect(events.every(e => e.cacheHit === false)).toBe(true);
     });
 });
+
+describe('[Integration] next cursor without a selected id', () => {
+    const projecting = () => ({
+        findMany: async (args: any) => rows.map(row => args.select
+            ? Object.fromEntries(Object.entries(row).filter(([key]) => args.select[key]))
+            : row),
+        count: async () => rows.length,
+    });
+
+    it('fetches the id for the cursor and leaves it out of the rows', async () => {
+        const delegate = projecting();
+        const findMany = jest.spyOn(delegate, 'findMany');
+        const { app } = buildApp({ delegate, cache: true });
+
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const res = await request(app).get('/users?fields=firstName&cursor=1&limit=2');
+
+            expect(res.status).toBe(200);
+            expect(findMany.mock.calls[attempt][0].select).toEqual({ firstName: true, id: true });
+            expect(res.body.data).toEqual([{ firstName: 'Alice' }, { firstName: 'Bob' }]);
+            expect(res.body.pagination.nextCursor).toBe(2);
+            expect(res.body.pagination.hasNext).toBe(true);
+        }
+    });
+
+    it('keeps the id in the rows when it was selected', async () => {
+        const { app } = buildApp({ delegate: projecting() });
+
+        const res = await request(app).get('/users?fields=id,firstName&cursor=1&limit=2');
+
+        expect(res.body.data).toEqual([{ id: 1, firstName: 'Alice' }, { id: 2, firstName: 'Bob' }]);
+        expect(res.body.pagination.nextCursor).toBe(2);
+    });
+
+    it('refuses a cursor on a hidden id, like a model without one', async () => {
+        const delegate = projecting();
+        const findMany = jest.spyOn(delegate, 'findMany');
+        const { app } = buildApp({ delegate, security: { hidden: ['id'] } });
+
+        const res = await request(app).get('/users?fields=firstName&cursor=1&limit=2');
+
+        expect(res.status).toBe(400);
+        expect(findMany).not.toHaveBeenCalled();
+    });
+
+    it('does not expose a hidden id when paging by another key', async () => {
+        const delegate = projecting();
+        const findMany = jest.spyOn(delegate, 'findMany');
+        const { app } = buildApp({ delegate, security: { hidden: ['id'] } });
+
+        const res = await request(app).get('/users?fields=firstName&cursor[email]=a@example.com&limit=2');
+
+        expect(res.status).toBe(200);
+        expect(findMany.mock.calls[0][0].select).toEqual({ firstName: true });
+        expect(res.body.data).toEqual([{ firstName: 'Alice' }, { firstName: 'Bob' }]);
+        expect(res.body.pagination.nextCursor).toBeUndefined();
+        expect(JSON.stringify(res.body._links)).not.toContain('nextCursor');
+    });
+});

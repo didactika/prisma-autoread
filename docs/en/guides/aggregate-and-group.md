@@ -59,4 +59,4 @@ order: 40
 { "by": ["role"], "having": { "age": { "_avg": { "gt": 30 } } } }
 ```
 
-![Sequence of an aggregate request](asset:diagrams/sequence-aggregate.svg)
+The [design of Summarize records](page:technical/requirements/use-cases/summarizeRecords) draws the sequence of these requests.

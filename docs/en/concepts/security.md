@@ -33,9 +33,9 @@ When `fields`, `relations` or `hidden` restrict the endpoint, a cursor object ta
 
 A request the policy refuses:
 
-![Sequence of a request refused before the database is queried](asset:diagrams/sequence-rejected.svg)
+The [design of List records](page:technical/requirements/use-cases/listRecords) draws it next to the main flow.
 
-The same policy applies to every syntax, the 0.x one included. The query plan cache stores only plans that passed it, and its key holds the method, the route, the query string and the body.
+The same policy holds for every built-in syntax, the 0.x one included. A custom input adapter has to check it itself, for example with `QueryBuilder.build` and the context it receives. Hidden fields are still removed from the rows of `list` and `group-by`. The query plan cache stores the plan an adapter returns, and its key holds the method, the route, the query string and the body.
 
 ## Limits of the checks
 

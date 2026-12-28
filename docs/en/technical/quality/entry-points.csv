@@ -1,0 +1,2 @@
+entry_point,kind,location,use_case,reason
+GET /,route,src/legacy/auto-read.middleware.ts:40,listRecords,Route of the deprecated 0.x middleware

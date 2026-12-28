@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-28
+
+### Fixed
+
+- A cursor list whose `fields` leave `id` out now returns `nextCursor` and the `next`
+  link. The `id` is read for the cursor and is not returned in the rows.
+- `cursor=<value>` is refused with a `400` when `id` is in `security.hidden`, as
+  `cursor[id]=<value>` already was.
+
 ## [1.3.2] - 2026-12-28
 
 ### Security

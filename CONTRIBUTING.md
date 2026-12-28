@@ -68,19 +68,9 @@ The core depends on the adapter and route interfaces, never on concrete implemen
 It does not import `http`, `input` or `output`, and only `input/legacy.adapter` drives
 `legacy`.
 
-The diagrams are PlantUML files in [`docs/_assets/diagrams/`](docs/_assets/diagrams), each
-next to its rendered SVG:
-[context](docs/_assets/diagrams/context.svg), [use cases](docs/_assets/diagrams/use-cases.svg),
-[domain model](docs/_assets/diagrams/domain-model.svg),
-[containers](docs/_assets/diagrams/containers.svg),
-[components](docs/_assets/diagrams/components.svg),
-[deployment](docs/_assets/diagrams/deployment.svg),
-[classes](docs/_assets/diagrams/classes.svg), [state](docs/_assets/diagrams/state.svg) and
-the sequences. Render the SVG again after editing a source:
-
-```bash
-docker run --rm -i ghcr.io/plantuml/plantuml -tsvg -pipe < name.puml > name.svg
-```
+How the library is built is in the [technical documentation](docs/en/technical/README.md),
+in English and Spanish. Its diagrams are PlantUML: a `.puml` file, or a `plantuml` block in a
+use case, is the source of the SVG next to it. Render the SVG again after editing a source.
 
 Guidelines:
 

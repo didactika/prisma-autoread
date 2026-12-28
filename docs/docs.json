@@ -11,8 +11,6 @@
   },
   "standard": {
     "brand": "didactika",
-    "skip": {
-      "technical": "The design is described in the concepts and in CONTRIBUTING.md"
-    }
+    "external": ["technical"]
   }
 }

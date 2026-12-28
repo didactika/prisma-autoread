@@ -1,0 +1,43 @@
+@startuml
+!theme plain
+skinparam linetype polyline
+skinparam nodesep 15
+skinparam ranksep 40
+top to bottom direction
+
+component "auto-read, nest\nPublic entry points" as Entry
+component "http\nController and bindings" as Http
+component "config\nOptions" as Config
+component "input\nInput adapters" as Input
+component "routes\nOperations" as Routes
+component "output\nOutput adapters" as Output
+component "legacy\n0.x engine" as Legacy
+component "core\nQuery plan and execution" as Core
+component "errors\nHTTP errors" as Errors
+component "Express, NestJS\n(optional)" as Framework
+component "Prisma Client" as Prisma
+
+Entry -down-> Http
+Entry -down-> Config
+Http -down-> Routes
+Http -down-> Core
+Http ..> Framework
+Config -down-> Input
+Config -down-> Output
+Config -down-> Core
+Input -down-> Core
+Input -down-> Legacy
+Routes -down-> Output
+Routes -down-> Core
+Legacy -down-> Core
+Legacy ..> Framework
+Legacy ..> Prisma
+Core -down-> Errors
+Core ..> Prisma
+
+legend
+  Not drawn: index, types, utils,
+  type-only imports, errors used by
+  other packages, smaller npm dependencies
+end legend
+@enduml
