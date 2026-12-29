@@ -10,4 +10,4 @@ El diseño de la biblioteca, para quien la modifica. [Cómo funciona](../concept
 
 - [Requisitos](./requirements/README.md): visión, actores, catálogo y casos de uso, cada uno con su diseño, código y pruebas
 - [Modelo de dominio](./domain/README.md) y [glosario](./domain/glossary.md)
-- [Trazabilidad](./quality/traceability.csv), [puntos de entrada](./quality/entry-points.csv) y [preguntas abiertas](./quality/open-questions.md)
+- [Trazabilidad](./quality/traceability.csv) y [puntos de entrada](./quality/entry-points.csv)
