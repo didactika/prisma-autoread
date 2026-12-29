@@ -10,4 +10,4 @@ The design of the library, for whoever changes it. [How it works](../concepts/ho
 
 - [Requirements](./requirements/README.md): vision, actors, catalogue and use cases, each with its design, code and tests
 - [Domain model](./domain/README.md) and [glossary](./domain/glossary.md)
-- [Traceability](./quality/traceability.csv), [entry points](./quality/entry-points.csv) and [open questions](./quality/open-questions.md)
+- [Traceability](./quality/traceability.csv) and [entry points](./quality/entry-points.csv)
